@@ -265,3 +265,19 @@ const AULAS = [
     ],
   },
 ];
+
+/*
+ * Módulos de estudo: agrupam as aulas por assunto.
+ * treino: para onde leva o botão "Pratique agora" no fim de cada aula do módulo.
+ */
+const MODULOS = [
+  { id: 'fundamentos', titulo: 'Fundamentos', desc: 'O violão, os diagramas e as notas no braço.',
+    aulas: ['conhecendo', 'diagrama', 'notas', 'braco'],
+    treino: { rota: '#/braco?modo=desafio', titulo: 'Desafio das notas no braço' } },
+  { id: 'acordes', titulo: 'Acordes', desc: 'Maiores, menores e a fundamental no baixo.',
+    aulas: ['maiores-menores', 'fundamental'],
+    treino: { rota: '#/treino/acorde', titulo: 'Treino: qual é este acorde?' } },
+  { id: 'campo', titulo: 'Campo harmônico', desc: 'Os sete graus e as progressões dos louvores.',
+    aulas: ['campo', 'progressoes'],
+    treino: { rota: '#/treino/grau', titulo: 'Treino: qual é o grau?' } },
+];

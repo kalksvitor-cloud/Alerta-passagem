@@ -11,7 +11,7 @@ sem login, sem servidor, sem dependências. Progresso e anotações ficam salvos
 
 | Arquivo | O que é |
 |---|---|
-| `dados.js` | **Conteúdo**: acordes, campos harmônicos e aulas. É aqui que se confere com a apostila. |
+| `dados.js` | **Conteúdo**: acordes, campos harmônicos, aulas e módulos. É aqui que se confere com a apostila. |
 | `app.js` | Telas e funcionamento |
 | `estilo.css` | Visual |
 | `sw.js`, `manifest.json`, `icone.svg` | Instalar como app e funcionar sem internet |
@@ -28,3 +28,43 @@ Dois pontos estão como na apostila, com um aviso no app:
 - Campo de Sol: o 7º grau aparece como **Fdim**; pela teoria seria F♯dim. Confirmar com o professor.
 
 Para corrigir algo, edite `public/violao/dados.js` (formato explicado no topo do arquivo).
+
+## Como o app está organizado
+
+| Tela | O que tem |
+|---|---|
+| **Início** | Continuar de onde parou, dúvidas abertas para a próxima aula, atalhos e últimos estudos. |
+| **Acordes** | Os 27 acordes da apostila. A barra fixa no topo (Maiores · Menores · Sustenidos · Diminutos) leva direto a cada grupo. |
+| **Acorde** | Diagrama grande, **Como montar** (passo a passo), notas do acorde, corda por corda, outra forma na apostila, **Compare** maior × menor e em quais campos aparece. |
+| **Campos** | Os 7 tons, com escala, os sete graus (desenhos da apostila), funções e progressões dos louvores. |
+| **Braço** | Braço na vertical, notas com cor fixa, ♯/♭ e o desafio "que nota é esta?". |
+| **Estudar** | 8 aulas em **3 módulos**: Fundamentos, Acordes e Campo harmônico. Cada aula termina com **Pratique agora**. |
+| **Treino** | Memorização em 3 modos (ver abaixo). Acesso pelo Início ou por Estudar. |
+| **Anotações** | Ícone de lápis no topo: dúvidas e observações, com exportação em .txt. |
+
+### Como montar
+Os passos de cada acorde são **gerados automaticamente a partir das casas e dedos da apostila**
+(nada é digitado à mão): quais cordas tocar e quais abafar, onde está a fundamental ⊙, cada dedo
+com casa, corda e nota, e as cordas soltas. O bloco **Compare** mostra o que muda entre o maior e o
+menor da mesma nota (ex.: E → Em), também calculado a partir das formações da apostila.
+
+### Treino de memorização
+- **Qual é este acorde?** O diagrama da apostila aparece sem os nomes das notas e você escolhe o acorde.
+- **Onde está a fundamental?** O diagrama aparece sem o ⊙ e você toca no botão embaixo da corda certa.
+- **Qual é o grau?** Perguntas como "No campo de Sol, qual acorde é o vi?" e "Em Ré, F♯m é qual grau?".
+  Dá para treinar todos os tons ou um só.
+
+Nos dois primeiros modos dá para escolher só os 14 acordes naturais ou todos os 27.
+Os resultados (acertos, sequência, itens errados) ficam salvos no aparelho. O que você erra volta
+com mais frequência e aparece em **Revisar**. Há um botão para zerar os resultados.
+
+### Tela acesa
+O botão ☀ no topo mantém a tela do celular acesa enquanto o app estiver aberto, para consultar os
+acordes com o violão no colo. A escolha fica salva. Funciona no iPhone com iOS 16.4 ou mais novo e
+nos navegadores atuais. Em aparelhos sem suporte o botão não aparece.
+
+## Testes
+A cada mudança, o app é testado no navegador simulando iPhone 13, iPhone SE e computador:
+todas as telas sem rolagem horizontal e sem erros, atalhos, Como montar, módulos, tela acesa, os três
+modos de treino (com resultados salvos após recarregar), anotações e os avisos de A♯ e Fdim.
+Também é conferido que cada formação da apostila produz exatamente as notas do acorde.

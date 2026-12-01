@@ -21,7 +21,9 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { max-width: 100%; overflow-x: hidden; }
+/* overflow-x só no html: no body ele quebraria o cabeçalho fixo (position: sticky) */
+html { overflow-x: hidden; }
+body { max-width: 100%; overflow-x: clip; }
 body {
   margin: 0;
   font: 17px/1.55 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -417,3 +419,94 @@ textarea:focus, .campo-texto:focus { border-color: var(--roxo); background: #fff
 .escala div small { font-size: 11.5px; }
 .braco .rot-corda small { font-size: 11.5px; }
 .tons a small { font-size: 11.5px; }
+
+/* ---------- Etapa 1: organização ---------- */
+.atalhos-grupo {
+  position: sticky; top: calc(64px + env(safe-area-inset-top)); z-index: 10;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  margin: 12px -4px 0; padding: 8px 4px; background: var(--fundo);
+}
+.atalhos-grupo button {
+  min-height: 44px; border-radius: 12px; border: 1.5px solid var(--borda); background: var(--card);
+  font-weight: 700; font-size: 14px; padding: 0 2px; color: var(--roxo-escuro);
+}
+.atalhos-grupo button:active { background: var(--roxo-claro); }
+.alvo-grupo { scroll-margin-top: calc(130px + env(safe-area-inset-top)); }
+
+.passos { counter-reset: passo; list-style: none; padding: 6px 16px; }
+.passos li { counter-increment: passo; position: relative; padding: 12px 0 12px 42px; margin: 0; border-top: 1px solid var(--borda); font-size: 16px; line-height: 1.45; }
+.passos li:first-child { border-top: 0; }
+.passos li::before {
+  content: counter(passo); position: absolute; left: 0; top: 11px;
+  width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--roxo-claro); color: var(--roxo-escuro); font-weight: 800; font-size: 14px;
+}
+.mudancas { margin: 0; padding-left: 18px; font-size: 15.5px; }
+
+.modulo-cab { display: flex; align-items: flex-end; gap: 12px; margin: 26px 2px 12px; }
+.modulo-cab > div { flex: 1; min-width: 0; }
+.modulo-cab h3 { font-size: 21px; margin: 8px 0 2px; }
+.modulo-cab p { color: var(--suave); font-size: 14.5px; margin: 0; }
+.modulo-cont { font-size: 15px; color: var(--suave); white-space: nowrap; }
+
+.praticar {
+  display: flex; align-items: center; gap: 14px; margin: 0 0 14px; padding: 16px;
+  border-radius: var(--raio); text-decoration: none; color: #fff;
+  background: linear-gradient(135deg, #2f7cf6 0%, #6a4cf5 100%); box-shadow: 0 8px 24px rgba(60, 90, 240, .22);
+}
+.praticar > div:not(.ic) { flex: 1; min-width: 0; }
+.praticar small { display: block; font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .85; }
+.praticar b { font-size: 17px; }
+.praticar .ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.2); flex: none; }
+.praticar svg { width: 22px; height: 22px; flex: none; }
+#btn-tela.marcado { color: #d9a400; background: #fff6d6; }
+
+/* ---------- Etapa 2: treino ---------- */
+.modo-treino { display: flex; gap: 14px; text-decoration: none; color: var(--texto); }
+.modo-treino:active { transform: scale(.99); }
+.modo-treino .ic { flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: var(--roxo-claro); color: var(--roxo); }
+.modo-treino .ic svg { width: 24px; height: 24px; }
+.modo-treino .txt { flex: 1; min-width: 0; }
+.modo-treino .txt > b { font-size: 18px; display: block; }
+.modo-treino .txt > span { color: var(--suave); font-size: 14.5px; }
+.stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 13.5px; color: var(--suave); }
+.stats b { color: var(--texto); }
+.revisar { margin-top: 10px; font-size: 13.5px; color: var(--laranja); font-weight: 650; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.revisar span { background: var(--laranja-claro); border-radius: 8px; padding: 2px 8px; }
+
+.placar-treino { display: flex; justify-content: space-between; margin: 14px 4px 10px; font-size: 14.5px; color: var(--suave); }
+.placar-treino b { color: var(--texto); }
+.respostas-grandes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.respostas-grandes button {
+  min-height: 72px; border-radius: 16px; border: 1.5px solid var(--borda); background: var(--card);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px;
+}
+.respostas-grandes button b { font-size: 22px; }
+.respostas-grandes button small { font-size: 13px; color: var(--suave); }
+.respostas-grandes button.certo, .cordas-resp button.certo { background: var(--verde); border-color: var(--verde); color: #fff; }
+.respostas-grandes button.errado, .cordas-resp button.errado { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+.respostas-grandes button.certo small, .respostas-grandes button.errado small { color: rgba(255,255,255,.9); }
+.respostas-grandes button:disabled { cursor: default; }
+
+/* botões alinhados com as cordas do diagrama (cordas em 20%–80% da largura) */
+.diagrama-grande.quiz svg { max-width: 250px; }
+.card-quiz { padding: 14px 6px; }
+.diagrama-grande.quiz.fund svg { max-width: 300px; }
+.card-quiz .diagrama-grande { padding-top: 0; }
+.cordas-resp-wrap { max-width: 300px; margin: 0 auto; }
+.card-quiz > p { padding: 0 10px; }
+.cordas-resp { display: grid; grid-template-columns: repeat(6, 1fr); margin: 0 14%; }
+.cordas-resp button {
+  height: 54px; margin: 0 2px; border-radius: 12px; border: 1.5px solid var(--borda); background: var(--card);
+  font-weight: 800; font-size: 14px; padding: 0;
+}
+.cordas-resp button:disabled:not(.certo):not(.errado) { color: #c4c1d4; background: transparent; border-style: dashed; }
+
+.retorno { margin-top: 14px; border-radius: 16px; padding: 14px 16px; font-size: 16px; line-height: 1.45; }
+.retorno.ok { background: var(--verde-claro); color: #0b5e42; }
+.retorno.erro { background: #fdecee; color: #8f2330; }
+
+.chips-tons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+.chips-tons button { min-height: 44px; border-radius: 12px; border: 1.5px solid var(--borda); background: var(--card); font-weight: 750; font-size: 14px; padding: 0; }
+.chips-tons button:first-child { font-size: 12px; }
+.chips-tons button.ativo { background: var(--roxo); border-color: var(--roxo); color: #fff; }

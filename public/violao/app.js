@@ -58,6 +58,8 @@
     alerta: 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
     notas: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
     baixar: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+    treino: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+    tela: 'M12 3v1M12 20v1M4.2 4.2l.7.7M19.1 19.1l.7.7M3 12h1M20 12h1M4.2 19.8l.7-.7M19.1 4.9l.7-.7M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
   };
   const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONES[n]}"/></svg>`;
   const icPlay = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
@@ -80,7 +82,8 @@
     const raiz = pcDe(a.notas[0]);
     const grafia = {};
     a.notas.forEach((n) => (grafia[pcDe(n)] = n));
-    const cordaRaiz = casas.findIndex((c, i) => c >= 0 && (CORDAS_PC[i] + c) % 12 === raiz);
+    // opt.semRaiz / opt.semNotas: usados só no treino, para não entregar a resposta
+    const cordaRaiz = opt.semRaiz ? -1 : casas.findIndex((c, i) => c >= 0 && (CORDAS_PC[i] + c) % 12 === raiz);
     const roxo = '#6a4cf5';
     let s = `<svg viewBox="0 0 200 ${alt}" role="img" aria-label="${esc(opt.titulo || nomeAcorde(id))}" font-family="inherit">`;
 
@@ -103,7 +106,7 @@
         : `<circle cx="${x}" cy="${y}" r="13" fill="${roxo}"/>`;
       if (dedos[i]) s += `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="16" font-weight="800" fill="${eRaiz ? roxo : '#fff'}">${dedos[i]}</text>`;
     });
-    casas.forEach((c, i) => {
+    if (!opt.semNotas) casas.forEach((c, i) => {
       if (c < 0) return;
       const n = grafia[(CORDAS_PC[i] + c) % 12];
       s += `<text x="${xs(i)}" y="${y0 + N * dy + 22}" text-anchor="middle" font-size="${n.length > 2 ? 10.5 : 13}" font-weight="700" fill="${i === cordaRaiz ? roxo : '#6b6a80'}">${simb(n)}</text>`;
@@ -186,7 +189,7 @@
     return { partes, q: new URLSearchParams(qs || '') };
   }
 
-  const PAGINAS = { '': inicio, acordes: paginaAcordes, campos: paginaCampos, braco: paginaBraco, estudar: paginaEstudar, anotacoes: paginaAnotacoes };
+  const PAGINAS = { '': inicio, acordes: paginaAcordes, campos: paginaCampos, braco: paginaBraco, estudar: paginaEstudar, treino: paginaTreino, anotacoes: paginaAnotacoes };
   let limpeza = null;
 
   function render(manterRolagem) {
@@ -200,7 +203,8 @@
     voltarEl.hidden = !info.voltar;
     voltarEl.dataset.para = info.voltar || '';
     anotEl.classList.toggle('marcado', secao === 'anotacoes');
-    document.querySelectorAll('.menu a').forEach((a) => a.classList.toggle('ativo', a.dataset.secao === secao));
+    const secMenu = secao === 'treino' ? 'estudar' : secao;
+    document.querySelectorAll('.menu a').forEach((a) => a.classList.toggle('ativo', a.dataset.secao === secMenu));
     if (!manterRolagem) window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', () => render(false));
@@ -253,7 +257,8 @@
         ${atalho('#/acordes', 'acordes', '', 'Acordes', 'Maiores e menores naturais')}
         ${atalho('#/campos', 'campos', 'azul', 'Campos harmônicos', '7 tons, do Dó ao Si')}
         ${atalho('#/braco', 'braco', 'verde', 'Braço do violão', 'Encontre as notas')}
-        ${atalho('#/estudar', 'estudar', 'laranja', 'Estudar', `${AULAS.length} aulas com exercícios`)}
+        ${atalho('#/estudar', 'estudar', 'laranja', 'Estudar', `${MODULOS.length} módulos · ${AULAS.length} aulas`)}
+        ${atalho('#/treino', 'treino', 'azul', 'Treino', 'Memorize acordes e graus')}
         ${atalho('#/anotacoes', 'anotar', '', 'Minhas anotações', estado.anotacoes.length ? `${estado.anotacoes.length} ${estado.anotacoes.length > 1 ? 'registros' : 'registro'}` : 'Dúvidas e observações')}
       </div>
       ${recentes.length ? `<h3 class="secao">Últimos estudos</h3><div class="lista">${recentes.map((r) => `
@@ -279,9 +284,70 @@
     if (id && ACORDES[id]) return detalheAcorde(id);
     app.innerHTML = `
       <p class="suave pequeno" style="margin:2px 4px 0">Desenhos conforme a apostila do professor. ⊙ marca a fundamental.</p>
-      ${GRUPOS_ACORDES.map((g) => `<h3 class="secao">${g.titulo}</h3><div class="grade-acordes">${g.ids.map((i) => miniAcorde(i)).join('')}</div>`).join('')}
+      <nav class="atalhos-grupo" aria-label="Ir para o grupo">${GRUPOS_ACORDES.map((g, k) => `<button data-grupo="${k}">${['Maiores', 'Menores', 'Sustenidos', 'Diminutos'][k] || g.titulo}</button>`).join('')}</nav>
+      ${GRUPOS_ACORDES.map((g, k) => `<h3 class="secao alvo-grupo" id="grupo-${k}">${g.titulo}</h3><div class="grade-acordes">${g.ids.map((i) => miniAcorde(i)).join('')}</div>`).join('')}
     `;
+    app.querySelectorAll('[data-grupo]').forEach((b) => b.addEventListener('click', () => {
+      document.getElementById('grupo-' + b.dataset.grupo).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }));
     return { titulo: 'Acordes' };
+  }
+
+  // ---------- "Como montar": gerado a partir das casas e dedos da apostila ----------
+  const NOME_DEDO = ['', 'indicador', 'médio', 'anelar', 'mínimo'];
+  const nomeCorda = (i) => `${6 - i}ª corda (${NOMES_NOTAS[CORDAS[i]]})`;
+  const raizDaForma = (id, forma) => forma.casas.findIndex((c, i) => c >= 0 && (CORDAS_PC[i] + c) % 12 === pcDe(ACORDES[id].notas[0]));
+  const notaNaCorda = (id, i, c) => { const n = ACORDES[id].notas.find((x) => pcDe(x) === (CORDAS_PC[i] + c) % 12); return n ? simb(n) : '?'; };
+  const listaCordas = (idx) => {
+    const nums = idx.map((i) => 6 - i);
+    const grupos = [];
+    nums.forEach((n) => { const g = grupos[grupos.length - 1]; if (g && g[1] === n + 1) g[1] = n; else grupos.push([n, n]); });
+    const txt = grupos.map(([a, b]) => (a === b ? `a ${a}ª` : a - b === 1 ? `a ${a}ª e a ${b}ª` : `da ${a}ª à ${b}ª`));
+    return txt.length > 1 ? txt.slice(0, -1).join(', ') + ' e ' + txt[txt.length - 1] : txt[0];
+  };
+
+  function passosMontagem(id, forma) {
+    const { casas, dedos } = forma;
+    const r = raizDaForma(id, forma);
+    const tocadas = casas.map((c, i) => i).filter((i) => casas[i] >= 0);
+    const mudas = casas.map((c, i) => i).filter((i) => casas[i] < 0);
+    const passos = [];
+    passos.push(mudas.length
+      ? `Cordas: toque ${listaCordas(tocadas)} corda. <b>Não toque</b> ${listaCordas(mudas)} (✕).`
+      : 'Cordas: toque as <b>6 cordas</b>.');
+    const baixo = r === tocadas[0] ? ' É a nota mais grave do acorde.' : '';
+    passos.push(casas[r] === 0
+      ? `Fundamental ⊙: a <b>${nomeCorda(r)} solta</b>, nota <b>${notaNaCorda(id, r, 0)}</b>.${baixo}`
+      : `Comece pela fundamental ⊙: <b>dedo ${dedos[r]} (${NOME_DEDO[dedos[r]]})</b> na <b>casa ${casas[r]}</b> da ${nomeCorda(r)}, nota <b>${notaNaCorda(id, r, casas[r])}</b>.${baixo}`);
+    tocadas.filter((i) => casas[i] > 0 && i !== r).sort((a, b) => dedos[a] - dedos[b]).forEach((i) => {
+      passos.push(`<b>Dedo ${dedos[i]} (${NOME_DEDO[dedos[i]]})</b>: casa ${casas[i]} da ${nomeCorda(i)}, nota <b>${notaNaCorda(id, i, casas[i])}</b>.`);
+    });
+    const soltas = tocadas.filter((i) => casas[i] === 0 && i !== r);
+    if (soltas.length) passos.push(`Deixe solta${soltas.length > 1 ? 's' : ''} ${listaCordas(soltas)} corda (${soltas.map((i) => notaNaCorda(id, i, 0)).join(', ')}).`);
+    return passos;
+  }
+
+  // Par maior/menor com a mesma fundamental (ex.: E e Em), comparando as formações da apostila
+  function comparacao(id) {
+    const a = ACORDES[id];
+    const par = a.tipo === 'maior' ? id + 'm' : a.tipo === 'menor' ? id.slice(0, -1) : null;
+    if (!par || !ACORDES[par]) return '';
+    const b = ACORDES[par];
+    const fa = a.forma, fb = b.forma;
+    const desc = (cid, fo, i) => (fo.casas[i] < 0 ? 'não toca' : fo.casas[i] === 0 ? `solta (${notaNaCorda(cid, i, 0)})` : `casa ${fo.casas[i]}, dedo ${fo.dedos[i]} (${notaNaCorda(cid, i, fo.casas[i])})`);
+    const dif = [0, 1, 2, 3, 4, 5].filter((i) => fa.casas[i] !== fb.casas[i]);
+    const soDedos = [0, 1, 2, 3, 4, 5].some((i) => fa.casas[i] === fb.casas[i] && fa.casas[i] > 0 && fa.dedos[i] !== fb.dedos[i]);
+    const lista = (dif.length <= 3
+      ? `<ul class="mudancas">${dif.map((i) => `<li><b>${6 - i}ª corda:</b> ${desc(id, fa, i)} → ${desc(par, fb, i)}</li>`).join('')}</ul>`
+      : `<p>O desenho muda em ${dif.length} cordas. Compare os dois diagramas.</p>`)
+      + (soDedos ? '<p class="suave pequeno" style="margin-top:8px">Na apostila, os outros dedos também trocam de lugar nas mesmas casas. Siga os números dos diagramas abaixo.</p>' : '');
+    return `<h3 class="secao">Compare: ${cifra(id)} e ${cifra(par)}</h3>
+      <div class="card conteudo">
+        <p>Muda só a <b>terça</b>: ${simb(a.notas[1])} em ${cifra(id)} e ${simb(b.notas[1])} em ${cifra(par)}. A fundamental e a quinta continuam.</p>
+        <p class="suave pequeno" style="margin-bottom:6px">De ${cifra(id)} para ${cifra(par)}:</p>
+        ${lista}
+      </div>
+      <div class="acordes-aula">${miniAcorde(id)}${miniAcorde(par)}</div>`;
   }
 
   function detalheAcorde(id) {
@@ -325,6 +391,10 @@
         </div>
       </div>
 
+      <h3 class="secao">Como montar</h3>
+      <ol class="passos card">${passosMontagem(id, a.forma).map((p) => `<li>${p}</li>`).join('')}</ol>
+      <div class="dica">${ic('dica')}<div>Toque devagar, corda por corda: todas devem soar limpas${a.forma.casas.some((c) => c < 0) ? ' e as cordas com ✕ ficam em silêncio' : ''}.</div></div>
+
       <h3 class="secao">Notas do acorde</h3>
       <div class="notas-acorde">${a.notas.map((n, j) => `<div class="nota-bola">${simb(n)}<small>${funcoes[j]}</small></div>`).join('')}</div>
 
@@ -334,6 +404,8 @@
 
       ${vars.length ? `<h3 class="secao">Outra forma na apostila</h3>
         <div class="variacoes">${vars.map((v, j) => `<button class="variacao" data-var="${j}">${svgAcorde(id, v.forma)}<b>${cifra(id)}</b><small>${v.onde} · toque para ouvir</small></button>`).join('')}</div>` : ''}
+
+      ${comparacao(id)}
 
       ${ondeAparece ? `<h3 class="secao">Aparece nos campos harmônicos</h3><div class="lista">${ondeAparece}</div>` : ''}
 
@@ -405,6 +477,7 @@
     const vindas = (r.q.get('notas') || '').split(',').filter((n) => n in PC).map((n) => PC[n]);
     const tituloRota = r.q.get('titulo');
     if (vindas.length && braco.origem !== location.hash) { braco.sel = vindas; braco.origem = location.hash; braco.modo = 'explorar'; }
+    if (r.q.get('modo') === 'desafio' && braco.origem !== location.hash) { braco.origem = location.hash; braco.modo = 'desafio'; braco.alvo = null; }
     desenharBraco(tituloRota);
     return { titulo: 'Braço do violão' };
   }
@@ -516,22 +589,37 @@
   }
 
   // ================= ESTUDAR =================
+  const moduloDe = (aulaId) => MODULOS.find((m) => m.aulas.includes(aulaId));
+  const feitasNo = (m) => m.aulas.filter((id) => estado.aulas[id]).length;
+
   function paginaEstudar(r) {
     const aula = AULAS.find((a) => a.id === r.partes[1]);
     if (aula) return detalheAula(aula);
     const feitas = AULAS.filter((a) => estado.aulas[a.id]).length;
+    const proxima = AULAS.find((a) => !estado.aulas[a.id]);
     app.innerHTML = `
       <div class="card">
         <b>${feitas} de ${AULAS.length} aulas concluídas</b>
         <div class="barra-progresso" style="background:var(--roxo-claro)"><i style="width:${(feitas / AULAS.length) * 100}%;background:var(--roxo)"></i></div>
-        <p class="suave pequeno" style="margin-top:10px">Aulas curtas para revisar o que foi visto em sala: explicação, exemplo no violão e exercícios.</p>
+        <p class="suave pequeno" style="margin-top:10px">Estude um módulo por vez: leia a aula, faça os exercícios e pratique.</p>
+        ${proxima ? `<a class="btn largo" style="margin-top:12px" href="#/estudar/${proxima.id}">Continuar: ${esc(proxima.titulo)} ${ic('seta')}</a>` : ''}
       </div>
-      <div class="lista">${AULAS.map((a, k) => `
-        <a class="item" href="#/estudar/${a.id}">
-          <div class="ic" ${estado.aulas[a.id] ? 'style="background:var(--verde-claro);color:var(--verde)"' : ''}>${estado.aulas[a.id] ? ic('check') : k + 1}</div>
-          <div class="txt"><b>${esc(a.titulo)}</b><span>${esc(a.resumo)} · ${a.minutos} min</span></div>
-          <span class="seta">${ic('seta')}</span>
-        </a>`).join('')}</div>
+      <a class="lista item" href="#/treino" style="display:flex">
+        <div class="ic" style="background:var(--azul-claro);color:var(--azul)">${ic('treino')}</div>
+        <div class="txt"><b>Treino de memorização</b><span>Acordes, fundamentais e graus</span></div><span class="seta">${ic('seta')}</span>
+      </a>
+      ${MODULOS.map((m, mi) => {
+        const n = feitasNo(m);
+        return `<div class="modulo-cab"><div><span class="selo ${n === m.aulas.length ? 'verde' : ''}">Módulo ${mi + 1}${n === m.aulas.length ? ' · ✓' : ''}</span><h3>${esc(m.titulo)}</h3><p>${esc(m.desc)}</p></div><b class="modulo-cont">${n}/${m.aulas.length}</b></div>
+        <div class="lista">${m.aulas.map((id) => { const a = AULAS.find((x) => x.id === id); const k = AULAS.indexOf(a); return `
+          <a class="item" href="#/estudar/${a.id}">
+            <div class="ic" ${estado.aulas[a.id] ? 'style="background:var(--verde-claro);color:var(--verde)"' : ''}>${estado.aulas[a.id] ? ic('check') : k + 1}</div>
+            <div class="txt"><b>${esc(a.titulo)}</b><span>${esc(a.resumo)} · ${a.minutos} min</span></div>
+            <span class="seta">${ic('seta')}</span>
+          </a>`; }).join('')}
+          <a class="item" href="${m.treino.rota}"><div class="ic" style="background:var(--azul-claro);color:var(--azul)">${ic('treino')}</div><div class="txt"><b>Praticar</b><span>${esc(m.treino.titulo)}</span></div><span class="seta">${ic('seta')}</span></a>
+        </div>`;
+      }).join('')}
     `;
     return { titulo: 'Estudar' };
   }
@@ -539,6 +627,8 @@
   function detalheAula(aula) {
     const k = AULAS.indexOf(aula);
     const prox = AULAS[k + 1];
+    const mod = moduloDe(aula.id);
+    const posMod = mod.aulas.indexOf(aula.id);
     const respostas = {};
 
     const blocos = aula.blocos.map((b) => {
@@ -564,7 +654,7 @@
 
     app.innerHTML = `
       <div class="aula-cab">
-        <span class="selo">Aula ${k + 1} · ${aula.minutos} min</span>
+        <span class="selo">${esc(mod.titulo)} · aula ${posMod + 1} de ${mod.aulas.length}</span> <span class="selo azul">${aula.minutos} min</span>
         <h2>${esc(aula.titulo)}</h2>
         <p class="suave">${esc(aula.resumo)}</p>
       </div>
@@ -572,9 +662,10 @@
       <h3 class="secao">Exercícios de revisão</h3>
       ${perguntas}
       <div class="card centro" id="resultado" hidden></div>
+      <a class="praticar" href="${mod.treino.rota}"><div class="ic">${ic('treino')}</div><div><small>Pratique agora</small><b>${esc(mod.treino.titulo)}</b></div>${ic('seta')}</a>
       <div class="botoes" style="margin-top:6px">
         <button class="btn ${estado.aulas[aula.id] ? 'claro' : ''}" data-concluir>${estado.aulas[aula.id] ? ic('check') + ' Aula concluída' : 'Marcar como concluída'}</button>
-        ${prox ? `<a class="btn contorno" href="#/estudar/${prox.id}">Próxima aula ${ic('seta')}</a>` : ''}
+        ${prox ? `<a class="btn contorno" href="#/estudar/${prox.id}">${moduloDe(prox.id) !== mod ? 'Próximo módulo' : 'Próxima aula'} ${ic('seta')}</a>` : ''}
       </div>
       <a class="btn claro largo" style="margin-top:10px" href="#/anotacoes?assunto=${encodeURIComponent('Aula: ' + aula.titulo)}&link=${encodeURIComponent('#/estudar/' + aula.id)}">${ic('anotar')} Anotar uma dúvida desta aula</a>
     `;
@@ -613,6 +704,205 @@
     app.querySelector('[data-concluir]').addEventListener('click', () => concluir(false));
     registrarVisita('aula', aula.id, aula.titulo, '#/estudar/' + aula.id);
     return { titulo: 'Estudar', voltar: '#/estudar' };
+  }
+
+  // ================= TREINO DE MEMORIZAÇÃO =================
+  // Três modos. Resultados e erros por item ficam salvos no aparelho;
+  // itens errados aparecem com mais frequência (revisão espaçada simples).
+  const MODOS = {
+    acorde: { titulo: 'Qual é este acorde?', desc: 'Veja o desenho da apostila e escolha o nome.', icone: 'acordes' },
+    fundamental: { titulo: 'Onde está a fundamental?', desc: 'Toque na corda da fundamental ⊙, a nota mais grave.', icone: 'notas' },
+    grau: { titulo: 'Qual é o grau?', desc: 'Graus e acordes de cada campo harmônico.', icone: 'campos' },
+  };
+  const NATURAIS = GRUPOS_ACORDES[0].ids.concat(GRUPOS_ACORDES[1].ids);
+  const TODOS = GRUPOS_ACORDES.flatMap((g) => g.ids);
+  if (!estado.treino) estado.treino = {};
+  const tr = estado.treino;
+  if (!tr.escopo) tr.escopo = 'naturais';
+  if (!tr.tom) tr.tom = 'todos';
+  const statsDe = (modo) => (tr[modo] = tr[modo] || { acertos: 0, total: 0, seq: 0, melhor: 0, itens: {} });
+  const embaralhar = (arr) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const sessao = { modo: null, q: null, ultimo: null, acertos: 0, total: 0 };
+
+  function sortear(modo, chaves) {
+    const st = statsDe(modo);
+    const pesos = chaves.map((k) => { const it = st.itens[k] || { c: 0, e: 0 }; return k === sessao.ultimo ? 0 : Math.min(8, Math.max(0.6, 1 + it.e * 2 - it.c * 0.5)); });
+    let r = Math.random() * pesos.reduce((t, p) => t + p, 0);
+    for (let i = 0; i < chaves.length; i++) { r -= pesos[i]; if (r <= 0) return chaves[i]; }
+    return chaves[chaves.length - 1];
+  }
+
+  function paraRevisar(modo) {
+    const st = statsDe(modo);
+    return Object.entries(st.itens).filter(([, v]) => v.e > v.c).sort((a, b) => (b[1].e - b[1].c) - (a[1].e - a[1].c)).slice(0, 6).map(([k]) => k);
+  }
+  const rotuloItem = (modo, k) => {
+    if (modo !== 'grau') return cifra(k);
+    const [cid, g] = k.split(':');
+    return `${simb(cid)}: ${GRAUS[+g].romano}`;
+  };
+
+  function paginaTreino(r) {
+    const modo = r.partes[1];
+    if (MODOS[modo]) return telaQuiz(modo);
+    app.innerHTML = `
+      <p class="suave" style="margin:4px 4px 14px">Exercícios rápidos para fixar o que você estudou. O que você errar volta com mais frequência.</p>
+      ${Object.entries(MODOS).map(([id, m]) => {
+        const st = statsDe(id);
+        const pct = st.total ? Math.round((st.acertos / st.total) * 100) : null;
+        const rev = paraRevisar(id);
+        return `<a class="card modo-treino" href="#/treino/${id}">
+          <div class="ic">${ic(m.icone)}</div>
+          <div class="txt"><b>${m.titulo}</b><span>${m.desc}</span>
+            <div class="stats">${pct === null ? '<span>Ainda não treinado</span>' : `<span><b>${pct}%</b> de acertos</span><span>${st.total} respostas</span><span>Melhor sequência: <b>${st.melhor}</b></span>`}</div>
+            ${rev.length ? `<div class="revisar">Revisar: ${rev.map((k) => `<span>${rotuloItem(id, k)}</span>`).join('')}</div>` : ''}
+          </div>
+        </a>`;
+      }).join('')}
+      <a class="lista item" href="#/braco?modo=desafio" style="display:flex">
+        <div class="ic" style="background:var(--verde-claro);color:var(--verde)">${ic('braco')}</div>
+        <div class="txt"><b>Desafio das notas no braço</b><span>Que nota é esta casa?</span></div><span class="seta">${ic('seta')}</span>
+      </a>
+      ${['acorde', 'fundamental', 'grau'].some((m) => statsDe(m).total) ? '<button class="btn contorno largo" data-zerar style="margin-top:6px">Zerar resultados do treino</button>' : ''}
+    `;
+    const z = app.querySelector('[data-zerar]');
+    if (z) z.addEventListener('click', () => {
+      if (!confirm('Apagar todos os resultados do treino?')) return;
+      ['acorde', 'fundamental', 'grau'].forEach((m) => delete tr[m]);
+      salvar(); paginaTreino(r); toast('Resultados zerados');
+    });
+    return { titulo: 'Treino', voltar: '#/estudar' };
+  }
+
+  function novaPergunta(modo) {
+    if (modo === 'acorde' || modo === 'fundamental') {
+      const pool = tr.escopo === 'todos' ? TODOS : NATURAIS;
+      const id = sortear(modo, pool);
+      if (modo === 'fundamental') return { chave: id, id };
+      const a = ACORDES[id], raiz = raizDe(id);
+      const outros = embaralhar(pool.filter((x) => x !== id))
+        .map((x) => ({ x, p: (raizDe(x) === raiz ? 3 : 0) + (ACORDES[x].tipo === a.tipo ? 1 : 0) + Math.random() * 2 }))
+        .sort((m, n) => n.p - m.p).slice(0, 3).map((o) => o.x);
+      return { chave: id, id, opcoes: embaralhar([id].concat(outros)), certa: id };
+    }
+    // grau
+    const campos = tr.tom === 'todos' ? CAMPOS : CAMPOS.filter((c) => c.id === tr.tom);
+    const chaves = campos.flatMap((c) => c.acordes.map((_, g) => `${c.id}:${g}`));
+    const chave = sortear('grau', chaves);
+    const [cid, gs] = chave.split(':'); const g = +gs;
+    const campo = CAMPOS.find((c) => c.id === cid);
+    const itens = campo.acordes.map(itemCampo);
+    if (Math.random() < 0.5) {
+      const outros = embaralhar(itens.map((_, k) => k).filter((k) => k !== g)).slice(0, 3);
+      return { chave, campo, g, tipo: 'acorde', pergunta: `No campo de <b>${campo.nome}</b>, qual acorde é o grau <b>${GRAUS[g].romano}</b>?`,
+        opcoes: embaralhar([g].concat(outros)).map((k) => ({ v: k, t: cifra(itens[k].id), s: nomeAcorde(itens[k].id) })), certa: g };
+    }
+    const outros = embaralhar(GRAUS.map((_, k) => k).filter((k) => k !== g)).slice(0, 3);
+    return { chave, campo, g, tipo: 'romano', pergunta: `No campo de <b>${campo.nome}</b>, o acorde <b>${cifra(itens[g].id)}</b> é qual grau?`,
+      opcoes: embaralhar([g].concat(outros)).map((k) => ({ v: k, t: GRAUS[k].romano, s: GRAUS[k].nome })), certa: g };
+  }
+
+  function telaQuiz(modo) {
+    if (sessao.modo !== modo) Object.assign(sessao, { modo, q: null, ultimo: null, acertos: 0, total: 0 });
+    if (!sessao.q) sessao.q = novaPergunta(modo);
+    desenharQuiz(modo, null);
+    requestAnimationFrame(mostrarRespostas);
+    return { titulo: MODOS[modo].titulo, voltar: '#/treino' };
+  }
+
+  function desenharQuiz(modo, resposta) {
+    const q = sessao.q, st = statsDe(modo);
+    const respondida = resposta !== null;
+    const acertou = respondida && resposta === (modo === 'fundamental' ? raizDaForma(q.id, ACORDES[q.id].forma) : q.certa);
+    let corpo = '';
+
+    if (modo === 'acorde') {
+      const a = ACORDES[q.id];
+      corpo = `<div class="card"><div class="diagrama-grande quiz">${svgAcorde(q.id, a.forma, { semNotas: !respondida, titulo: 'Acorde para identificar' })}</div></div>
+        <div class="respostas-grandes">${q.opcoes.map((o) => `<button data-r="${o}" class="${respondida ? (o === q.certa ? 'certo' : o === resposta ? 'errado' : '') : ''}" ${respondida ? 'disabled' : ''}><b>${cifra(o)}</b><small>${nomeAcorde(o)}</small></button>`).join('')}</div>`;
+    } else if (modo === 'fundamental') {
+      const a = ACORDES[q.id];
+      const raizI = raizDaForma(q.id, a.forma);
+      corpo = `<div class="card card-quiz">
+          <p class="centro" style="margin:0"><b style="font-size:26px">${cifra(q.id)}</b> <span class="suave">· ${nomeAcorde(q.id)}</span></p>
+          <div class="diagrama-grande quiz fund">${svgAcorde(q.id, a.forma, { semNotas: !respondida, semRaiz: !respondida })}</div>
+          <div class="cordas-resp-wrap"><div class="cordas-resp">${a.forma.casas.map((c, i) => `<button data-r="${i}" ${c < 0 || respondida ? 'disabled' : ''} class="${respondida ? (i === raizI ? 'certo' : i === resposta ? 'errado' : '') : ''}" aria-label="${6 - i}ª corda">${c < 0 ? '✕' : 6 - i + 'ª'}</button>`).join('')}</div></div>
+          <p class="suave pequeno centro" style="margin-top:8px">Toque no botão embaixo da corda onde está a fundamental (a nota que dá nome ao acorde, no baixo).</p>
+        </div>`;
+    } else {
+      corpo = `<div class="card"><p style="font-size:19px;line-height:1.4">${q.pergunta}</p></div>
+        <div class="respostas-grandes">${q.opcoes.map((o) => `<button data-r="${o.v}" class="${respondida ? (o.v === q.certa ? 'certo' : o.v === resposta ? 'errado' : '') : ''}" ${respondida ? 'disabled' : ''}><b>${o.t}</b><small>${o.s}</small></button>`).join('')}</div>`;
+    }
+
+    let retorno = '';
+    if (respondida) {
+      let detalhe = '', idOuvir = null, formaOuvir = null;
+      if (modo === 'acorde') { detalhe = `Este é <b>${cifra(q.id)}</b>, ${nomeAcorde(q.id)}.`; idOuvir = q.id; }
+      else if (modo === 'fundamental') {
+        const a = ACORDES[q.id], i = raizDaForma(q.id, a.forma);
+        detalhe = `A fundamental de ${cifra(q.id)} é <b>${simb(a.notas[0])}</b>, na ${nomeCorda(i)}${a.forma.casas[i] === 0 ? ' solta' : ', casa ' + a.forma.casas[i]}.`;
+        idOuvir = q.id;
+      } else {
+        const it = q.campo.acordes.map(itemCampo)[q.g];
+        detalhe = `No campo de ${q.campo.nome}, o grau <b>${GRAUS[q.g].romano}</b> (${GRAUS[q.g].nome}) é <b>${cifra(it.id)}</b>.`;
+        idOuvir = it.id; formaOuvir = it.forma;
+      }
+      retorno = `<div class="retorno ${acertou ? 'ok' : 'erro'}">
+          <b>${acertou ? 'Certo!' : 'Ainda não.'}</b> ${detalhe}
+          <div class="botoes" style="margin-top:12px">
+            <button class="btn mini contorno" data-ouvir>${icPlay} Ouvir</button>
+            <a class="btn mini contorno" href="${modo === 'grau' ? '#/campos/' + q.campo.id : rotaAcorde(idOuvir)}">${modo === 'grau' ? 'Ver o campo' : 'Ver o acorde'}</a>
+          </div>
+        </div>
+        <button class="btn largo" data-proxima style="margin-top:12px">Próxima ${ic('seta')}</button>`;
+      setTimeout(() => {
+        const b = app.querySelector('[data-ouvir]');
+        if (b) b.addEventListener('click', () => tocarForma(formaOuvir || ACORDES[idOuvir].forma));
+      });
+    }
+
+    const filtro = modo === 'grau'
+      ? `<div class="chips-tons">${[['todos', 'Todos']].concat(CAMPOS.map((c) => [c.id, simb(c.id)])).map(([v, t]) => `<button data-tom="${v}" class="${tr.tom === v ? 'ativo' : ''}">${t}</button>`).join('')}</div>`
+      : `<div class="segmentado"><button data-escopo="naturais" class="${tr.escopo === 'naturais' ? 'ativo' : ''}">Naturais (${NATURAIS.length})</button><button data-escopo="todos" class="${tr.escopo === 'todos' ? 'ativo' : ''}">Todos (${TODOS.length})</button></div>`;
+
+    app.innerHTML = `
+      ${filtro}
+      <div class="placar-treino"><span>Nesta sessão: <b>${sessao.acertos}/${sessao.total}</b></span><span>Sequência: <b>${st.seq}</b></span></div>
+      ${corpo}
+      ${retorno}
+    `;
+
+    app.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => responderQuiz(modo, modo === 'acorde' ? b.dataset.r : +b.dataset.r)));
+    const prox = app.querySelector('[data-proxima]');
+    if (prox) prox.addEventListener('click', () => { sessao.ultimo = sessao.q.chave; sessao.q = novaPergunta(modo); desenharQuiz(modo, null); window.scrollTo(0, 0); mostrarRespostas(); });
+    app.querySelectorAll('[data-escopo]').forEach((b) => b.addEventListener('click', () => { tr.escopo = b.dataset.escopo; salvar(); sessao.q = novaPergunta(modo); desenharQuiz(modo, null); }));
+    app.querySelectorAll('[data-tom]').forEach((b) => b.addEventListener('click', () => { tr.tom = b.dataset.tom; salvar(); sessao.q = novaPergunta(modo); desenharQuiz(modo, null); }));
+  }
+
+  // Em telas baixas, rola só o necessário para os botões de resposta ficarem acima do menu inferior
+  function mostrarRespostas() {
+    const alvo = app.querySelector('.cordas-resp-wrap, .respostas-grandes');
+    const card = app.querySelector('.card');
+    if (!alvo || !card) return;
+    const menu = document.querySelector('.menu').getBoundingClientRect().height;
+    const topo = document.querySelector('.topo').getBoundingClientRect().height;
+    const falta = alvo.getBoundingClientRect().bottom - (innerHeight - menu - 8);
+    if (falta > 0) window.scrollBy(0, Math.min(falta, card.getBoundingClientRect().top - topo - 8));
+  }
+
+  function responderQuiz(modo, resposta) {
+    const q = sessao.q, st = statsDe(modo);
+    const certa = modo === 'fundamental' ? raizDaForma(q.id, ACORDES[q.id].forma) : q.certa;
+    const ok = resposta === certa;
+    const it = st.itens[q.chave] || (st.itens[q.chave] = { c: 0, e: 0 });
+    if (ok) { it.c++; st.acertos++; st.seq++; st.melhor = Math.max(st.melhor, st.seq); sessao.acertos++; }
+    else { it.e++; st.seq = 0; }
+    st.total++; sessao.total++;
+    salvar();
+    desenharQuiz(modo, resposta);
+    if (ok && modo !== 'grau') tocarForma(ACORDES[q.id].forma);
+    const r = app.querySelector('.retorno');
+    if (r) r.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   // ================= MINHAS ANOTAÇÕES =================
@@ -731,6 +1021,39 @@
     document.body.appendChild(a);
     a.click();
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // ================= Tela acesa (Wake Lock do navegador) =================
+  const telaEl = document.getElementById('btn-tela');
+  let travaTela = null;
+  function atualizarBotaoTela() {
+    telaEl.classList.toggle('marcado', !!estado.telaAcesa);
+    telaEl.setAttribute('aria-pressed', String(!!estado.telaAcesa));
+    telaEl.setAttribute('aria-label', estado.telaAcesa ? 'Tela acesa: ligado' : 'Manter a tela acesa');
+  }
+  async function pedirTela(avisar) {
+    if (travaTela) return;
+    try {
+      travaTela = await navigator.wakeLock.request('screen');
+      travaTela.addEventListener('release', () => { travaTela = null; });
+      if (avisar) toast('A tela vai ficar acesa enquanto o app estiver aberto');
+    } catch (e) {
+      if (avisar) { estado.telaAcesa = false; salvar(); atualizarBotaoTela(); toast('Este aparelho não permitiu manter a tela acesa'); }
+    }
+  }
+  if ('wakeLock' in navigator) {
+    telaEl.hidden = false;
+    atualizarBotaoTela();
+    telaEl.addEventListener('click', () => {
+      estado.telaAcesa = !estado.telaAcesa;
+      salvar();
+      atualizarBotaoTela();
+      if (estado.telaAcesa) pedirTela(true);
+      else { if (travaTela) travaTela.release(); travaTela = null; toast('A tela volta a apagar normalmente'); }
+    });
+    // O navegador solta a trava quando o app sai da tela; pede de novo ao voltar.
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && estado.telaAcesa) pedirTela(false); });
+    if (estado.telaAcesa) { pedirTela(false); document.addEventListener('pointerdown', () => estado.telaAcesa && pedirTela(false), { once: true }); }
   }
 
   // ================= Início =================
