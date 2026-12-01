@@ -16,8 +16,15 @@ sem login, sem servidor, sem dependências. Progresso e anotações ficam salvos
 | `estilo.css` | Visual |
 | `sw.js`, `manifest.json`, `icone.svg` | Instalar como app e funcionar sem internet |
 
-## Conferir os acordes com a apostila
+## Acordes
 
-As formações em `dados.js` são as tradicionais e aparecem com o selo **"Conferir na apostila"**.
-Para cada acorde, ajuste `casas`, `dedos` e `pestana` conforme o material do professor e marque
-`origem: 'apostila'` — o selo vira **"✓ Apostila"**.
+Os acordes e os campos harmônicos foram transcritos da apostila do professor
+("Acordes e escalas simples", 9 páginas), com os mesmos desenhos, dedos, cordas abafadas, ⊙ na fundamental
+e a casa inicial de cada diagrama. Quando a página de um campo traz um desenho diferente do mesmo
+acorde (ex.: G no campo de Dó), o app mostra o desenho daquela página.
+
+Dois pontos estão como na apostila, com um aviso no app:
+- Campo de Fá: o 4º grau aparece como **A#** (mesmo som de B♭).
+- Campo de Sol: o 7º grau aparece como **Fdim**; pela teoria seria F♯dim. Confirmar com o professor.
+
+Para corrigir algo, edite `public/violao/dados.js` (formato explicado no topo do arquivo).

@@ -1,90 +1,111 @@
 /*
  * Meu Violão — conteúdo do caderno.
  *
- * ESTE ARQUIVO É O LUGAR PARA AJUSTAR OS ACORDES CONFORME A APOSTILA DO PROFESSOR.
+ * Os acordes seguem a apostila do professor ("Acordes e escalas simples").
+ * Não altere as formações sem conferir com o material original.
  *
  * Como ler uma formação:
  *   casas: da 6ª corda (Mi grave) até a 1ª corda (Mi aguda), separadas por espaço.
  *          x = corda não tocada · 0 = corda solta · número = casa
  *   dedos: mesma ordem. 0 = nenhum dedo · 1 indicador · 2 médio · 3 anelar · 4 mínimo
- *   pestana: { casa, de, ate } — cordas cobertas pelo dedo 1 (ex.: de 6 até 1)
- *   origem: 'apostila' quando a formação foi conferida com o material do professor;
- *           'padrao' enquanto for a formação tradicional ainda não conferida.
+ *   inicio: casa em que o diagrama começa (1 = topo do braço, com a linha grossa)
  */
 
 const NOMES_NOTAS = { C: 'Dó', D: 'Ré', E: 'Mi', F: 'Fá', G: 'Sol', A: 'Lá', B: 'Si' };
 
-function f(casas, dedos, pestana) {
+const FONTE = 'Apostila "Acordes e escalas simples" (Chorus)';
+
+// f(casas, dedos, inicio) — inicio = casa mostrada no topo do diagrama (como na apostila).
+function f(casas, dedos, inicio) {
   const p = (s) => s.trim().split(/\s+/).map((v) => (v === 'x' ? -1 : Number(v)));
-  return { casas: p(casas), dedos: p(dedos), pestana: pestana || null };
+  return { casas: p(casas), dedos: p(dedos), inicio: inicio || 1 };
 }
 
+/*
+ * Formações transcritas da apostila do professor.
+ * notas: fundamental, terça e quinta, com a grafia usada na apostila.
+ */
 const ACORDES = {
-  // ---------- Maiores naturais ----------
-  C:  { tipo: 'maior', notas: ['C', 'E', 'G'],  forma: f('x 3 2 0 1 0', '0 3 2 0 1 0') },
-  D:  { tipo: 'maior', notas: ['D', 'F#', 'A'], forma: f('x x 0 2 3 2', '0 0 0 1 3 2') },
-  E:  { tipo: 'maior', notas: ['E', 'G#', 'B'], forma: f('0 2 2 1 0 0', '0 2 3 1 0 0') },
-  F:  { tipo: 'maior', notas: ['F', 'A', 'C'],  forma: f('1 3 3 2 1 1', '1 3 4 2 1 1', { casa: 1, de: 6, ate: 1 }) },
-  G:  { tipo: 'maior', notas: ['G', 'B', 'D'],  forma: f('3 2 0 0 0 3', '2 1 0 0 0 3') },
-  A:  { tipo: 'maior', notas: ['A', 'C#', 'E'], forma: f('x 0 2 2 2 0', '0 0 1 2 3 0') },
-  B:  { tipo: 'maior', notas: ['B', 'D#', 'F#'], forma: f('x 2 4 4 4 2', '0 1 2 3 4 1', { casa: 2, de: 5, ate: 1 }) },
+  // ---------- Página "Acordes maiores e menores – naturais" ----------
+  C:  { tipo: 'maior', notas: ['C', 'E', 'G'],   forma: f('x 3 2 0 1 0', '0 3 2 0 1 0') },
+  D:  { tipo: 'maior', notas: ['D', 'F#', 'A'],  forma: f('x x 0 2 3 2', '0 0 0 1 3 2') },
+  E:  { tipo: 'maior', notas: ['E', 'G#', 'B'],  forma: f('0 2 2 1 0 0', '0 2 3 1 0 0') },
+  F:  { tipo: 'maior', notas: ['F', 'A', 'C'],   forma: f('1 x x 2 1 1', '1 0 0 4 2 3') },
+  G:  { tipo: 'maior', notas: ['G', 'B', 'D'],   forma: f('3 2 0 0 0 3', '2 1 0 0 0 4') },
+  A:  { tipo: 'maior', notas: ['A', 'C#', 'E'],  forma: f('x 0 2 2 2 0', '0 0 1 2 3 0') },
+  B:  { tipo: 'maior', notas: ['B', 'D#', 'F#'], forma: f('x 2 4 4 4 x', '0 1 2 3 4 0') },
+  Cm: { tipo: 'menor', notas: ['C', 'Eb', 'G'],  forma: f('x 3 5 5 4 x', '0 1 3 4 2 0', 3) },
+  Dm: { tipo: 'menor', notas: ['D', 'F', 'A'],   forma: f('x x 0 2 3 1', '0 0 0 2 3 1') },
+  Em: { tipo: 'menor', notas: ['E', 'G', 'B'],   forma: f('0 2 2 0 0 0', '0 2 3 0 0 0') },
+  Fm: { tipo: 'menor', notas: ['F', 'Ab', 'C'],  forma: f('1 x x 1 1 1', '1 0 0 2 3 4') },
+  Gm: { tipo: 'menor', notas: ['G', 'Bb', 'D'],  forma: f('3 x 0 3 3 3', '1 0 0 2 3 4') },
+  Am: { tipo: 'menor', notas: ['A', 'C', 'E'],   forma: f('x 0 2 2 1 0', '0 0 2 3 1 0') },
+  Bm: { tipo: 'menor', notas: ['B', 'D', 'F#'],  forma: f('x 2 4 4 3 x', '0 1 3 4 2 0', 2) },
 
-  // ---------- Menores naturais ----------
-  Cm: { tipo: 'menor', notas: ['C', 'Eb', 'G'], forma: f('x 3 5 5 4 3', '0 1 3 4 2 1', { casa: 3, de: 5, ate: 1 }) },
-  Dm: { tipo: 'menor', notas: ['D', 'F', 'A'],  forma: f('x x 0 2 3 1', '0 0 0 2 3 1') },
-  Em: { tipo: 'menor', notas: ['E', 'G', 'B'],  forma: f('0 2 2 0 0 0', '0 2 3 0 0 0') },
-  Fm: { tipo: 'menor', notas: ['F', 'Ab', 'C'], forma: f('1 3 3 1 1 1', '1 3 4 1 1 1', { casa: 1, de: 6, ate: 1 }) },
-  Gm: { tipo: 'menor', notas: ['G', 'Bb', 'D'], forma: f('3 5 5 3 3 3', '1 3 4 1 1 1', { casa: 3, de: 6, ate: 1 }) },
-  Am: { tipo: 'menor', notas: ['A', 'C', 'E'],  forma: f('x 0 2 2 1 0', '0 0 2 3 1 0') },
-  Bm: { tipo: 'menor', notas: ['B', 'D', 'F#'], forma: f('x 2 4 4 3 2', '0 1 3 4 2 1', { casa: 2, de: 5, ate: 1 }) },
-
-  // ---------- Outros acordes usados nos campos harmônicos ----------
-  'F#':  { tipo: 'maior', notas: ['F#', 'A#', 'C#'], forma: f('2 4 4 3 2 2', '1 3 4 2 1 1', { casa: 2, de: 6, ate: 1 }) },
-  Bb:    { tipo: 'maior', notas: ['Bb', 'D', 'F'],   forma: f('x 1 3 3 3 1', '0 1 2 3 4 1', { casa: 1, de: 5, ate: 1 }) },
-  'C#m': { tipo: 'menor', notas: ['C#', 'E', 'G#'],  forma: f('x 4 6 6 5 4', '0 1 3 4 2 1', { casa: 4, de: 5, ate: 1 }) },
-  'D#m': { tipo: 'menor', notas: ['D#', 'F#', 'A#'], forma: f('x 6 8 8 7 6', '0 1 3 4 2 1', { casa: 6, de: 5, ate: 1 }) },
-  'F#m': { tipo: 'menor', notas: ['F#', 'A', 'C#'],  forma: f('2 4 4 2 2 2', '1 3 4 1 1 1', { casa: 2, de: 6, ate: 1 }) },
-  'G#m': { tipo: 'menor', notas: ['G#', 'B', 'D#'],  forma: f('4 6 6 4 4 4', '1 3 4 1 1 1', { casa: 4, de: 6, ate: 1 }) },
-
-  // Diminutos (tríade: fundamental, terça menor e quinta diminuta)
+  // ---------- Demais acordes das páginas de campo harmônico ----------
+  'F#':  { tipo: 'maior', notas: ['F#', 'A#', 'C#'], forma: f('2 x x 3 2 2', '1 0 0 4 2 3') },
+  'A#':  { tipo: 'maior', notas: ['A#', 'C##', 'E#'], forma: f('x 1 3 3 3 x', '0 1 2 3 4 0') },
+  'C#m': { tipo: 'menor', notas: ['C#', 'E', 'G#'],  forma: f('x 4 6 6 5 x', '0 1 3 4 2 0', 4) },
+  'D#m': { tipo: 'menor', notas: ['D#', 'F#', 'A#'], forma: f('x 6 8 8 7 x', '0 1 3 4 2 0', 6) },
+  'F#m': { tipo: 'menor', notas: ['F#', 'A', 'C#'],  forma: f('2 x x 2 2 2', '1 0 0 2 3 4') },
+  'G#m': { tipo: 'menor', notas: ['G#', 'B', 'D#'],  forma: f('4 x x 4 4 4', '1 0 0 2 3 4', 4) },
   Bdim:    { tipo: 'dim', notas: ['B', 'D', 'F'],    forma: f('x 2 3 4 3 x', '0 1 2 4 3 0') },
-  'C#dim': { tipo: 'dim', notas: ['C#', 'E', 'G'],   forma: f('x 4 5 6 5 x', '0 1 2 4 3 0') },
-  'D#dim': { tipo: 'dim', notas: ['D#', 'F#', 'A'],  forma: f('x 6 7 8 7 x', '0 1 2 4 3 0') },
-  Edim:    { tipo: 'dim', notas: ['E', 'G', 'Bb'],   forma: f('0 1 2 0 x x', '0 1 2 0 0 0') },
-  'F#dim': { tipo: 'dim', notas: ['F#', 'A', 'C'],   forma: f('x x 4 2 1 2', '0 0 4 2 1 3') },
-  'G#dim': { tipo: 'dim', notas: ['G#', 'B', 'D'],   forma: f('x x 6 4 3 4', '0 0 4 2 1 3') },
+  'C#dim': { tipo: 'dim', notas: ['C#', 'E', 'G'],   forma: f('x 4 5 6 5 x', '0 1 2 4 3 0', 4) },
+  'D#dim': { tipo: 'dim', notas: ['D#', 'F#', 'A'],  forma: f('x 6 7 8 7 x', '0 1 2 4 3 0', 6) },
+  Edim:    { tipo: 'dim', notas: ['E', 'G', 'Bb'],   forma: f('x 7 8 9 8 0', '0 1 2 4 3 0', 7) },
+  Fdim:    { tipo: 'dim', notas: ['F', 'Ab', 'Cb'],  forma: f('1 x x 1 0 1', '1 0 0 2 0 3') },
+  'G#dim': { tipo: 'dim', notas: ['G#', 'B', 'D'],   forma: f('4 x x 4 3 4', '2 0 0 3 1 4', 3) },
   'A#dim': { tipo: 'dim', notas: ['A#', 'C#', 'E'],  forma: f('x 1 2 3 2 x', '0 1 2 4 3 0') },
 };
 
-// Todas as formações acima são as tradicionais e ainda não foram conferidas com a apostila.
-// Ao conferir um acorde, troque para origem: 'apostila' (ex.: ACORDES.C.origem = 'apostila').
-Object.values(ACORDES).forEach((a) => { if (!a.origem) a.origem = 'padrao'; });
-
 const GRUPOS_ACORDES = [
-  { titulo: 'Maiores', ids: ['C', 'D', 'E', 'F', 'G', 'A', 'B'] },
-  { titulo: 'Menores', ids: ['Cm', 'Dm', 'Em', 'Fm', 'Gm', 'Am', 'Bm'] },
-  { titulo: 'Sustenidos e bemóis dos campos', ids: ['F#', 'Bb', 'C#m', 'D#m', 'F#m', 'G#m'] },
-  { titulo: 'Diminutos (7º grau)', ids: ['Bdim', 'C#dim', 'D#dim', 'Edim', 'F#dim', 'G#dim', 'A#dim'] },
+  { titulo: 'Maiores naturais', ids: ['C', 'D', 'E', 'F', 'G', 'A', 'B'] },
+  { titulo: 'Menores naturais', ids: ['Cm', 'Dm', 'Em', 'Fm', 'Gm', 'Am', 'Bm'] },
+  { titulo: 'Sustenidos dos campos harmônicos', ids: ['F#', 'A#', 'C#m', 'D#m', 'F#m', 'G#m'] },
+  { titulo: 'Diminutos (7º grau)', ids: ['Bdim', 'C#dim', 'D#dim', 'Edim', 'Fdim', 'G#dim', 'A#dim'] },
 ];
 
+/*
+ * Campos harmônicos, na ordem e com os desenhos da apostila.
+ * Um item pode ser só o nome do acorde (usa a formação principal acima)
+ * ou [nome, formação] quando a página do campo traz um desenho diferente.
+ */
+const G_CAMPO = f('3 2 0 0 3 3', '2 1 0 0 3 4');
+const BM_CAMPO = f('x 2 4 4 3 x', '0 1 3 4 2 0');
 const CAMPOS = [
-  { id: 'C', nome: 'Dó maior', escala: ['C', 'D', 'E', 'F', 'G', 'A', 'B'], acordes: ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bdim'] },
-  { id: 'D', nome: 'Ré maior', escala: ['D', 'E', 'F#', 'G', 'A', 'B', 'C#'], acordes: ['D', 'Em', 'F#m', 'G', 'A', 'Bm', 'C#dim'] },
-  { id: 'E', nome: 'Mi maior', escala: ['E', 'F#', 'G#', 'A', 'B', 'C#', 'D#'], acordes: ['E', 'F#m', 'G#m', 'A', 'B', 'C#m', 'D#dim'] },
-  { id: 'F', nome: 'Fá maior', escala: ['F', 'G', 'A', 'Bb', 'C', 'D', 'E'], acordes: ['F', 'Gm', 'Am', 'Bb', 'C', 'Dm', 'Edim'] },
-  { id: 'G', nome: 'Sol maior', escala: ['G', 'A', 'B', 'C', 'D', 'E', 'F#'], acordes: ['G', 'Am', 'Bm', 'C', 'D', 'Em', 'F#dim'] },
-  { id: 'A', nome: 'Lá maior', escala: ['A', 'B', 'C#', 'D', 'E', 'F#', 'G#'], acordes: ['A', 'Bm', 'C#m', 'D', 'E', 'F#m', 'G#dim'] },
-  { id: 'B', nome: 'Si maior', escala: ['B', 'C#', 'D#', 'E', 'F#', 'G#', 'A#'], acordes: ['B', 'C#m', 'D#m', 'E', 'F#', 'G#m', 'A#dim'] },
+  { id: 'C', nome: 'Dó maior', escala: ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+    acordes: ['C', 'Dm', 'Em', 'F', ['G', G_CAMPO], 'Am', 'Bdim'] },
+  { id: 'D', nome: 'Ré maior', escala: ['D', 'E', 'F#', 'G', 'A', 'B', 'C#'],
+    acordes: ['D', 'Em', 'F#m', ['G', G_CAMPO], 'A', ['Bm', BM_CAMPO], 'C#dim'] },
+  { id: 'E', nome: 'Mi maior', escala: ['E', 'F#', 'G#', 'A', 'B', 'C#', 'D#'],
+    acordes: ['E', 'F#m', ['G#m', f('4 x x 4 4 4', '1 0 0 2 3 4')], 'A', 'B', 'C#m', 'D#dim'] },
+  { id: 'F', nome: 'Fá maior', escala: ['F', 'G', 'A', 'Bb', 'C', 'D', 'E'],
+    acordes: ['F', ['Gm', f('3 x x 3 3 3', '1 0 0 2 3 4')], 'Am', 'A#', 'C', 'Dm', 'Edim'],
+    obs: 'A apostila escreve o 4º grau como <b>A♯</b>. É o mesmo som de <b>B♭</b> (Si bemol), a grafia mais comum no tom de Fá.' },
+  { id: 'G', nome: 'Sol maior', escala: ['G', 'A', 'B', 'C', 'D', 'E', 'F#'],
+    acordes: [['G', G_CAMPO], 'Am', ['Bm', BM_CAMPO], 'C', 'D', 'Em', 'Fdim'],
+    obs: 'Na apostila o 7º grau aparece como <b>Fdim</b> (F – A♭ – C♭). Pela regra do campo harmônico, o 7º grau de Sol seria <b>F♯dim</b> (F♯ – A – C). Vale confirmar com o professor.' },
+  { id: 'A', nome: 'Lá maior', escala: ['A', 'B', 'C#', 'D', 'E', 'F#', 'G#'],
+    acordes: ['A', ['Bm', BM_CAMPO], ['C#m', f('x 4 6 6 5 x', '0 1 3 4 2 0', 3)], 'D', 'E', 'F#m', 'G#dim'] },
+  { id: 'B', nome: 'Si maior', escala: ['B', 'C#', 'D#', 'E', 'F#', 'G#', 'A#'],
+    acordes: ['B', 'C#m', 'D#m', ['E', f('0 2 2 1 x x', '0 2 3 1 0 0')], 'F#', 'G#m', ['A#dim', f('x 1 2 3 2 x', '0 1 2 4 3 0')]] },
 ];
 
 const GRAUS = [
-  { romano: 'I',    tipo: 'Maior',     funcao: 'Tônica' },
-  { romano: 'ii',   tipo: 'Menor',     funcao: 'Subdominante' },
-  { romano: 'iii',  tipo: 'Menor',     funcao: 'Tônica' },
-  { romano: 'IV',   tipo: 'Maior',     funcao: 'Subdominante' },
-  { romano: 'V',    tipo: 'Maior',     funcao: 'Dominante' },
-  { romano: 'vi',   tipo: 'Menor',     funcao: 'Tônica (relativo menor)' },
-  { romano: 'vii°', tipo: 'Diminuto',  funcao: 'Dominante' },
+  { romano: 'I',    nome: 'Tônica',        funcao: 'Tônica',       desc: 'Casa, repouso. Onde a música começa e termina.' },
+  { romano: 'ii',   nome: 'Supertônica',   funcao: 'Subdominante', desc: 'Prepara o caminho para o V.' },
+  { romano: 'iii',  nome: 'Mediante',      funcao: 'Tônica',       desc: 'Cor suave, pode substituir o I.' },
+  { romano: 'IV',   nome: 'Subdominante',  funcao: 'Subdominante', desc: 'Afasta da casa, sensação de elevação.' },
+  { romano: 'V',    nome: 'Dominante',     funcao: 'Dominante',    desc: 'Tensão que pede para voltar ao I.' },
+  { romano: 'vi',   nome: 'Relativa menor', funcao: 'Tônica',      desc: 'Momento emotivo, intimista.' },
+  { romano: 'vii°', nome: 'Sensível',      funcao: 'Dominante',    desc: 'Tensão forte, pouco usada sozinha.' },
+];
+
+const PROGRESSOES = [
+  { nome: 'A fórmula dos louvores', graus: [0, 4, 5, 3], desc: 'A progressão mais usada na música cristã atual.' },
+  { nome: 'Clássica', graus: [0, 3, 4, 0], desc: 'Hinos e corinhos tradicionais.' },
+  { nome: 'Adoração intimista', graus: [5, 3, 0, 4], desc: 'Começa no menor; boa para momentos de oração.' },
+  { nome: 'Cadência', graus: [1, 4, 0], desc: 'Prepara a volta para casa.' },
 ];
 
 /*
@@ -92,6 +113,7 @@ const GRAUS = [
  *   { t: 'texto', html }            parágrafos
  *   { t: 'dica', html }             destaque
  *   { t: 'acordes', ids: [...] }    diagramas
+ *   { t: 'campo', id, graus? }      acordes de um campo, com o desenho da apostila
  *   { t: 'notas', notas: [...] }    sequência de notas em destaque
  *   { t: 'braco', notas: [...], titulo }  botão para ver no braço
  */
@@ -117,17 +139,19 @@ const AULAS = [
   {
     id: 'diagrama',
     titulo: 'Como ler um diagrama',
-    resumo: 'Entenda o desenho dos acordes.',
+    resumo: 'Entenda o desenho dos acordes da apostila.',
     minutos: 5,
     blocos: [
-      { t: 'texto', html: '<p>O diagrama é uma foto do braço do violão em pé. As <b>linhas verticais</b> são as cordas (6ª à esquerda, 1ª à direita) e as <b>linhas horizontais</b> são os trastes.</p><ul><li><b>Bolinha com número</b>: onde apertar e com qual dedo.</li><li><b>○</b> acima da corda: toque a corda solta.</li><li><b>✕</b> acima da corda: não toque essa corda.</li><li><b>Faixa</b> atravessando várias cordas: pestana.</li></ul>' },
+      { t: 'texto', html: '<p>O diagrama é uma foto do braço do violão em pé. As <b>linhas verticais</b> são as cordas (6ª à esquerda, 1ª à direita) e as <b>linhas horizontais</b> são os trastes.</p><ul><li><b>Bolinha com número</b>: onde apertar e com qual dedo.</li><li><b>⊙</b> (bolinha com ponto): a <b>fundamental</b>, a nota que dá nome ao acorde.</li><li><b>○</b> acima da corda: toque a corda solta.</li><li><b>✕</b> acima da corda: não toque essa corda.</li><li>Embaixo de cada corda aparece a <b>nota</b> que ela faz no acorde.</li></ul>' },
       { t: 'acordes', ids: ['C', 'Am'] },
-      { t: 'dica', html: 'No Dó maior (C), a 6ª corda tem ✕: comece a tocar a partir da 5ª corda.' },
+      { t: 'texto', html: '<p>Quando o acorde fica mais para o meio do braço, aparece um <b>número ao lado</b> da primeira casa do desenho. Ele indica em qual casa o diagrama começa.</p>' },
+      { t: 'acordes', ids: ['Cm', 'Bm'] },
+      { t: 'dica', html: 'No Dó maior (C), a 6ª corda tem ✕: comece a tocar a partir da 5ª corda, onde está a fundamental ⊙.' },
     ],
     exercicios: [
-      { p: 'O que o ✕ acima de uma corda significa?', opcoes: ['Tocar solta', 'Não tocar', 'Fazer pestana'], certa: 1, explica: '✕ indica corda que não deve soar.' },
-      { p: 'No diagrama, a corda da esquerda é a…', opcoes: ['1ª corda (Mi aguda)', '6ª corda (Mi grave)'], certa: 1, explica: 'A 6ª corda fica à esquerda, como se você olhasse o violão de frente, em pé.' },
-      { p: 'Qual o sinal de corda solta?', opcoes: ['○', '✕', '●'], certa: 0, explica: 'O círculo vazio (○) indica corda solta.' },
+      { p: 'O que o ✕ acima de uma corda significa?', opcoes: ['Tocar solta', 'Não tocar', 'Fundamental'], certa: 1, explica: '✕ indica corda que não deve soar.' },
+      { p: 'O que o símbolo ⊙ indica?', opcoes: ['Corda solta', 'A fundamental do acorde', 'Dedo mínimo'], certa: 1, explica: 'O ⊙ marca a nota que dá nome ao acorde.' },
+      { p: 'No diagrama do Cm aparece o número 3 ao lado. Isso quer dizer…', opcoes: ['Use o dedo 3', 'O desenho começa na casa 3', 'Toque 3 cordas'], certa: 1, explica: 'O número lateral mostra a casa onde o desenho começa.' },
     ],
   },
   {
@@ -187,20 +211,21 @@ const AULAS = [
     ],
   },
   {
-    id: 'pestana',
-    titulo: 'Pestana',
-    resumo: 'Um dedo prendendo várias cordas.',
+    id: 'fundamental',
+    titulo: 'A fundamental no baixo',
+    resumo: 'Por que algumas cordas não são tocadas.',
     minutos: 6,
     blocos: [
-      { t: 'texto', html: '<p>Na <b>pestana</b>, o dedo 1 deita sobre várias cordas na mesma casa, como se fosse um "capotraste". Os outros dedos formam o desenho do acorde.</p><p>O Fá maior (F) é geralmente o primeiro acorde com pestana:</p>' },
-      { t: 'acordes', ids: ['F', 'Bm'] },
-      { t: 'dica', html: 'Use a lateral do indicador (mais firme), aproxime o dedo do traste e deixe o polegar atrás do braço, mais ou menos na altura do dedo 2. Toque corda por corda para achar a que não soa.' },
-      { t: 'texto', html: '<p>A vantagem: o mesmo desenho pode ser <b>arrastado</b> pelo braço. A forma do F na casa 3 vira G; na casa 5, vira A.</p>' },
+      { t: 'texto', html: '<p>Nos acordes da apostila, a nota <b>mais grave</b> tocada é quase sempre a <b>fundamental</b> (⊙). É ela que dá o "chão" do acorde.</p><p>Por isso algumas cordas levam ✕: se fossem tocadas, a nota mais grave seria outra e o acorde soaria diferente.</p>' },
+      { t: 'acordes', ids: ['C', 'D', 'F'] },
+      { t: 'texto', html: '<p>Veja o <b>Fá (F)</b>: em vez da pestana, a apostila usa a fundamental na 6ª corda e abafa a 5ª e a 4ª. Fica mais fácil para quem está começando, e o som continua sendo de Fá maior.</p><p>O mesmo desenho, mudando a casa, serve para outros acordes, como o <b>F♯</b>:</p>' },
+      { t: 'acordes', ids: ['F', 'F#'] },
+      { t: 'dica', html: 'Para abafar uma corda com ✕, encoste de leve a ponta de um dedo que já está apertando outra corda, ou o polegar na 6ª corda. Toque devagar, corda por corda, conferindo.' },
     ],
     exercicios: [
-      { p: 'Qual dedo costuma fazer a pestana?', opcoes: ['1 (indicador)', '3 (anelar)', '4 (mínimo)'], certa: 0, explica: 'O indicador faz a pestana.' },
-      { p: 'A forma do F com pestana na casa 3 vira…', opcoes: ['F♯', 'G', 'A'], certa: 1, explica: 'F (casa 1) → F♯ (casa 2) → G (casa 3).' },
-      { p: 'Se uma corda não soa na pestana, o que ajuda?', opcoes: ['Aproximar o dedo do traste', 'Apertar no meio da casa', 'Tirar o polegar do braço'], certa: 0, explica: 'Perto do traste o som sai limpo com menos força.' },
+      { p: 'Nos acordes da apostila, a nota mais grave costuma ser…', opcoes: ['A terça', 'A fundamental', 'A quinta'], certa: 1, explica: 'A fundamental (⊙) fica no baixo.' },
+      { p: 'No acorde de Ré (D), qual é a corda mais grave tocada?', opcoes: ['6ª corda', '5ª corda', '4ª corda (Ré solta)'], certa: 2, explica: '6ª e 5ª têm ✕; o baixo é a 4ª corda solta, Ré.' },
+      { p: 'O F da apostila usa pestana?', opcoes: ['Sim, em todas as cordas', 'Não: 6ª corda + três cordas agudas'], certa: 1, explica: 'F: 1 x x 2 1 1, sem pestana.' },
     ],
   },
   {
@@ -211,7 +236,7 @@ const AULAS = [
     blocos: [
       { t: 'texto', html: '<p>O <b>campo harmônico</b> é o conjunto de acordes formados a partir das notas de uma escala. Na escala maior, a sequência de distâncias é sempre:</p><p class="formula">T – T – S – T – T – T – S</p><p>(T = tom, S = semitom/meio tom). Em Dó: C D E F G A B.</p>' },
       { t: 'texto', html: '<p>Montando um acorde em cada nota da escala, o resultado tem sempre o mesmo padrão:</p><p class="formula">I – ii – iii – IV – V – vi – vii°</p><p>Maiúsculo = acorde maior · minúsculo = menor · ° = diminuto.</p>' },
-      { t: 'acordes', ids: ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bdim'] },
+      { t: 'campo', id: 'C' },
       { t: 'dica', html: '<b>Funções:</b> I, iii e vi trazem repouso (tônica); ii e IV afastam (subdominante); V e vii° criam tensão e pedem a volta ao I (dominante).' },
     ],
     exercicios: [
@@ -227,10 +252,10 @@ const AULAS = [
     resumo: 'Sequências comuns e como treinar trocas.',
     minutos: 8,
     blocos: [
-      { t: 'texto', html: '<p>Muitas músicas usam poucas combinações de graus. Saber os graus permite tocar a mesma sequência em qualquer tom.</p><p class="formula">I – V – vi – IV</p><p>Em Sol: G – D – Em – C. Em Dó: C – G – Am – F.</p>' },
-      { t: 'acordes', ids: ['G', 'D', 'Em', 'C'] },
+      { t: 'texto', html: '<p>Muitos louvores usam poucas combinações de graus. Saber os graus permite tocar a mesma sequência em qualquer tom.</p><p class="formula">I – V – vi – IV</p><p>Em Sol: G – D – Em – C. Em Dó: C – G – Am – F.</p>' },
+      { t: 'campo', id: 'G', graus: [0, 4, 5, 3] },
       { t: 'texto', html: '<p class="formula">ii – V – I</p><p>Em Dó: Dm – G – C. Muito usada para fechar uma frase.</p>' },
-      { t: 'acordes', ids: ['Dm', 'G', 'C'] },
+      { t: 'campo', id: 'C', graus: [1, 4, 0] },
       { t: 'dica', html: '<b>Treino de troca:</b> escolha dois acordes e alterne 4 tempos em cada, devagar, por 1 minuto. Procure "dedos-guia" — dedos que ficam no lugar ou só deslizam entre um acorde e outro.' },
     ],
     exercicios: [

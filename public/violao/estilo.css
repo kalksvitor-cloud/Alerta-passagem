@@ -398,3 +398,5 @@ textarea:focus, .campo-texto:focus { border-color: var(--roxo); background: #fff
 .chips-notas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .chips-notas .chip { min-width: 0; padding: 0; }
 @media (max-width: 359px) { .topo h1 { font-size: 19px; } }
+.nota-cor { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; font-size: 14px; }
+.casa .ponto.fantasma { background: transparent; border: 1.5px solid #e1def0; }
