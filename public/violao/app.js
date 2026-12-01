@@ -460,8 +460,8 @@
         <div class="card" style="padding:14px">
           <div class="chips-notas">${chips}</div>
           <div class="botoes" style="margin-top:10px">
-            <button class="btn mini contorno" data-bemol>${braco.bemol ? 'Usar ♯' : 'Usar ♭'}</button>
-            <button class="btn mini contorno" data-todas>${braco.todas ? 'Ocultar outras notas' : 'Mostrar todas as notas'}</button>
+            <button class="btn mini contorno" data-bemol>${braco.bemol ? 'Ver com ♯' : 'Ver com ♭'}</button>
+            <button class="btn mini contorno" data-todas>${braco.todas ? 'Ocultar notas' : 'Todas as notas'}</button>
             ${braco.sel.length ? '<button class="btn mini contorno" data-limpar>Limpar</button>' : ''}
           </div>
         </div>`}

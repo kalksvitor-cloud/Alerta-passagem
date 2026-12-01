@@ -400,3 +400,20 @@ textarea:focus, .campo-texto:focus { border-color: var(--roxo); background: #fff
 @media (max-width: 359px) { .topo h1 { font-size: 19px; } }
 .nota-cor { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 15px; font-size: 14px; }
 .casa .ponto.fantasma { background: transparent; border: 1.5px solid #e1def0; }
+
+/* ---------- Acabamento (revisão mobile) ---------- */
+/* Diagramas legíveis no celular: 2 colunas em vez de 3 */
+@media (max-width: 559px) {
+  .grade-acordes, .acordes-aula { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .mini-acorde { padding: 12px 8px 10px; }
+  .mini-acorde svg, .acordes-aula .mini-acorde svg { max-width: 150px; }
+  .mini-acorde b { font-size: 20px; }
+  .mini-acorde small { font-size: 13px; }
+  .grau { padding: 12px 4px; }
+  .grau svg { max-width: 150px; }
+  .conteudo .formula { font-size: 19px; line-height: 1.4; }
+}
+.nota-bola small { font-size: 12.5px; }
+.escala div small { font-size: 11.5px; }
+.braco .rot-corda small { font-size: 11.5px; }
+.tons a small { font-size: 11.5px; }
