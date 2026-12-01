@@ -524,3 +524,66 @@ textarea:focus, .campo-texto:focus { border-color: var(--roxo); background: #fff
 .armazenamento span { font-size: 13.5px; color: var(--suave); }
 .st { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 .st.verde { background: var(--verde); } .st.laranja { background: var(--laranja); } .st.cinza { background: #b9b6cc; }
+
+/* ---------- Metrônomo ---------- */
+.metro { text-align: center; }
+.tempos { display: flex; justify-content: center; gap: 12px; margin: 4px 0 18px; }
+.tempo-ponto {
+  width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--fundo); color: var(--suave); font-weight: 800; font-size: 17px;
+  border: 2px solid var(--borda); transition: transform .08s, background .08s;
+}
+.tempo-ponto.forte { border-color: #cfc5ff; }
+.tempo-ponto.on { background: var(--azul); border-color: var(--azul); color: #fff; transform: scale(1.12); }
+.tempo-ponto.forte.on { background: var(--roxo); border-color: var(--roxo); }
+.bpm-linha { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.bpm-bt {
+  width: 48px; height: 52px; flex: none; border-radius: 16px; border: 1.5px solid var(--borda);
+  background: var(--card); font-size: 20px; font-weight: 800; color: var(--roxo-escuro);
+}
+.bpm-bt:active { background: var(--roxo-claro); }
+.bpm-valor { flex: 1; min-width: 0; max-width: 130px; display: flex; flex-direction: column; align-items: center; }
+.bpm-valor b { font-size: 48px; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.bpm-valor small { font-size: 12.5px; font-weight: 700; color: var(--suave); letter-spacing: .08em; }
+.faixa { width: 100%; height: 36px; margin: 12px 0 2px; accent-color: var(--roxo); }
+.btn-play { flex: 2 1 160px !important; min-height: 56px; font-size: 18px; }
+.rotulo-campo { font-size: 13px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 8px; }
+.rotulo-campo .suave { text-transform: none; letter-spacing: 0; }
+
+.troca-palco { padding: 14px; transition: box-shadow .1s; }
+.troca-palco.pulso { box-shadow: 0 0 0 3px var(--roxo), var(--sombra); }
+.palco-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.palco { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; }
+.palco-atual { flex: 1.6; min-width: 0; text-align: center; }
+.palco-atual b { font-size: 40px; display: block; line-height: 1.1; }
+.palco-atual svg { width: 100%; max-width: 230px; height: auto; margin: 0 auto; }
+.palco-prox { flex: 1; min-width: 0; text-align: center; opacity: .6; }
+.palco-prox small { display: block; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); }
+.palco-prox b { font-size: 22px; display: block; }
+.palco-prox svg { width: 100%; max-width: 130px; height: auto; margin: 0 auto; }
+.palco-seq { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+.palco-seq span { padding: 4px 10px; border-radius: 10px; background: var(--fundo); font-weight: 750; font-size: 15px; color: var(--suave); }
+.palco-seq span.atual { background: var(--roxo); color: #fff; }
+
+.seq-topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.seq-lista { display: flex; flex-wrap: wrap; gap: 8px; min-height: 44px; align-items: center; }
+.seq-item { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 0; background: var(--roxo); color: #fff; font-weight: 800; font-size: 17px; }
+.seq-item span { opacity: .75; margin-left: 4px; font-weight: 600; }
+.opcao { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 15.5px; min-height: 32px; }
+.opcao input { width: 22px; height: 22px; accent-color: var(--roxo); flex: none; }
+.presets { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.presets button { text-align: left; min-height: 64px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--borda); background: var(--card); }
+.presets b { display: block; font-size: 16px; }
+.presets small { color: var(--suave); font-size: 12.5px; }
+.chips-acordes { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.chips-acordes button { min-height: 46px; border-radius: 12px; border: 1.5px solid var(--borda); background: var(--card); font-weight: 750; font-size: 16px; padding: 0 4px; }
+.chips-acordes button:active { background: var(--roxo-claro); }
+.chips-acordes button:disabled { opacity: .4; }
+.bpm-bt[data-bpm="5"], .bpm-bt[data-bpm="-5"] { width: 44px; font-size: 16px; }
+.bpm-linha { gap: 6px; }
+@media (max-width: 359px) { .bpm-bt[data-bpm="5"], .bpm-bt[data-bpm="-5"] { display: none; } .tempo-ponto { width: 42px; height: 42px; } }
+.palco-topo > div:first-child { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.tempos.mini { margin: 0; gap: 6px; flex: 1; }
+.tempos.mini .tempo-ponto { width: 14px; height: 14px; border-width: 2px; }
+.bt-palco { flex: none; width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--roxo); color: #fff; display: grid; place-items: center; }
+.bt-palco svg { width: 20px; height: 20px; }

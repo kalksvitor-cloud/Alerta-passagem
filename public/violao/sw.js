@@ -1,5 +1,5 @@
 // Funciona sem internet: guarda os arquivos do app no aparelho.
-const VERSAO = 'meu-violao-4';
+const VERSAO = 'meu-violao-5';
 const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'dados.js', 'app.js', 'manifest.json', 'icone.svg', 'icone-180.png', 'icone-192.png', 'icone-512.png'];
 
 self.addEventListener('install', (e) => {

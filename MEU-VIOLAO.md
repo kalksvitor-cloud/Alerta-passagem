@@ -41,6 +41,7 @@ Para corrigir algo, edite `public/violao/dados.js` (formato explicado no topo do
 | **Estudar** | 8 aulas em **3 módulos**: Fundamentos, Acordes e Campo harmônico. Cada aula termina com **Pratique agora**. |
 | **Treino** | Memorização em 3 modos (ver abaixo). Acesso pelo Início ou por Estudar. |
 | **Anotações** | Ícone de lápis no topo: dúvidas e observações, com exportação em .txt. |
+| **Metrônomo** | Metrônomo e treino de troca de acordes. Acesso pelo Início, pelo Treino e pelo ícone ao lado de cada progressão nos Campos. |
 
 ### Como montar
 Os passos de cada acorde são **gerados automaticamente a partir das casas e dedos da apostila**
@@ -57,6 +58,26 @@ menor da mesma nota (ex.: E → Em), também calculado a partir das formações 
 Nos dois primeiros modos dá para escolher só os 14 acordes naturais ou todos os 27.
 Os resultados (acertos, sequência, itens errados) ficam salvos no aparelho. O que você erra volta
 com mais frequência e aparece em **Revisar**. Há um botão para zerar os resultados.
+
+### Metrônomo
+- **BPM de 40 a 200:** botões −5, −1, +1, +5 e controle deslizante. Em telas muito estreitas os
+  botões ±5 ficam escondidos e o controle deslizante cobre o ajuste.
+- **Iniciar, Pausar** (continua do mesmo ponto) e **Reiniciar** (volta ao tempo 1).
+- **Compasso 2/4, 3/4 e 4/4.** O tempo 1 tem som mais agudo e bolinha roxa; os demais, azul.
+- **Volume** próprio do metrônomo.
+- Os cliques são agendados no relógio de áudio do navegador, então o tempo fica preciso.
+  Nos testes, 120 BPM deu intervalo médio de 500 ms.
+- BPM, compasso, volume e a sequência ficam salvos no aparelho e entram no backup.
+- Funciona sem internet. Não usa microfone.
+
+**Troca de acordes:** monte uma sequência de até 8 acordes (ou use uma progressão pronta),
+escolha quantos compassos em cada acorde (1, 2 ou 4) e toque em Iniciar. A tela mostra o acorde
+da vez em destaque, o próximo ao lado e quantos tempos faltam para trocar. Opcionais: um compasso
+de contagem antes de começar e o som do acorde em cada troca. Os diagramas são os da apostila;
+nas progressões prontas e nos atalhos dos Campos, cada acorde usa o desenho da página daquele campo.
+
+O metrônomo para ao sair da tela. No iPhone com iOS 17 ou mais novo ele toca mesmo com a chave do
+silencioso ligada; em versões anteriores, desligue o modo silencioso para ouvir.
 
 ### Tela acesa
 O botão ☀ no topo mantém a tela do celular acesa enquanto o app estiver aberto, para consultar os
@@ -93,5 +114,6 @@ todas as telas sem rolagem horizontal e sem erros, atalhos, Como montar, módulo
 modos de treino (com resultados salvos após recarregar), anotações e os avisos de A♯ e Fdim.
 Também são testados: dados mantidos após fechar e reabrir o navegador, uso sem internet,
 exportar/importar backup (inclusive arquivos inválidos, cancelamento e desfazer) e o aviso de
-armazenamento permanente aceito/recusado.
+armazenamento permanente aceito/recusado. No metrônomo: limites de BPM, precisão do tempo,
+compasso, pausar/reiniciar, volume, troca de acordes, parada ao sair da tela e uso offline.
 Também é conferido que cada formação da apostila produz exatamente as notas do acorde.

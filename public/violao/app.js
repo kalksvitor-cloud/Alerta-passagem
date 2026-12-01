@@ -59,10 +59,13 @@
     notas: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
     baixar: 'M12 3v12M7 10l5 5 5-5M5 21h14',
     subir: 'M12 15V3M7 8l5-5 5 5M5 21h14',
+    reiniciar: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
     treino: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
+    metronomo: 'M9 3h6l4 18H5zM12 17l5-11M8 14h8',
     tela: 'M12 3v1M12 20v1M4.2 4.2l.7.7M19.1 19.1l.7.7M3 12h1M20 12h1M4.2 19.8l.7-.7M19.1 4.9l.7-.7M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
   };
   const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONES[n]}"/></svg>`;
+  const icPausa = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2"/></svg>';
   const icPlay = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -190,7 +193,7 @@
     return { partes, q: new URLSearchParams(qs || '') };
   }
 
-  const PAGINAS = { '': inicio, acordes: paginaAcordes, campos: paginaCampos, braco: paginaBraco, estudar: paginaEstudar, treino: paginaTreino, anotacoes: paginaAnotacoes };
+  const PAGINAS = { '': inicio, acordes: paginaAcordes, campos: paginaCampos, braco: paginaBraco, estudar: paginaEstudar, treino: paginaTreino, metronomo: paginaMetronomo, anotacoes: paginaAnotacoes };
   let limpeza = null;
 
   function render(manterRolagem) {
@@ -204,7 +207,7 @@
     voltarEl.hidden = !info.voltar;
     voltarEl.dataset.para = info.voltar || '';
     anotEl.classList.toggle('marcado', secao === 'anotacoes');
-    const secMenu = secao === 'treino' ? 'estudar' : secao;
+    const secMenu = secao === 'treino' || secao === 'metronomo' ? 'estudar' : secao;
     document.querySelectorAll('.menu a').forEach((a) => a.classList.toggle('ativo', a.dataset.secao === secMenu));
     if (!manterRolagem) window.scrollTo(0, 0);
   }
@@ -260,6 +263,7 @@
         ${atalho('#/braco', 'braco', 'verde', 'Braço do violão', 'Encontre as notas')}
         ${atalho('#/estudar', 'estudar', 'laranja', 'Estudar', `${MODULOS.length} módulos · ${AULAS.length} aulas`)}
         ${atalho('#/treino', 'treino', 'azul', 'Treino', 'Memorize acordes e graus')}
+        ${atalho('#/metronomo', 'metronomo', 'verde', 'Metrônomo', 'Tempo e troca de acordes')}
         ${atalho('#/anotacoes', 'anotar', '', 'Minhas anotações', estado.anotacoes.length ? `${estado.anotacoes.length} ${estado.anotacoes.length > 1 ? 'registros' : 'registro'}` : 'Dúvidas e observações')}
       </div>
       ${recentes.length ? `<h3 class="secao">Últimos estudos</h3><div class="lista">${recentes.map((r) => `
@@ -459,7 +463,8 @@
       <h3 class="secao">Progressões dos louvores em ${simb(campo.id)}</h3>
       <div class="lista">${PROGRESSOES.map((p, j) => `
         <div class="item"><button class="btn-icone" data-prog="${j}" aria-label="Ouvir ${esc(p.nome)}" style="background:var(--roxo-claro);color:var(--roxo)">${icPlay}</button>
-          <div class="txt"><b>${p.graus.map((g) => cifra(itens[g].id)).join(' · ')}</b><span>${esc(p.nome)} · ${p.graus.map((g) => GRAUS[g].romano).join(' – ')}</span></div></div>`).join('')}</div>
+          <div class="txt"><b>${p.graus.map((g) => cifra(itens[g].id)).join(' · ')}</b><span>${esc(p.nome)} · ${p.graus.map((g) => GRAUS[g].romano).join(' – ')}</span></div>
+          <a class="btn-icone" href="#/metronomo?modo=troca&campo=${campo.id}&graus=${p.graus.join(',')}" aria-label="Praticar ${esc(p.nome)} com metrônomo" style="color:var(--roxo)">${ic('metronomo')}</a></div>`).join('')}</div>
 
       <a class="btn claro largo" href="#/anotacoes?assunto=${encodeURIComponent('Campo de ' + campo.nome)}&link=${encodeURIComponent('#/campos/' + campo.id)}">${ic('anotar')} Anotar sobre este campo</a>
     `;
@@ -760,6 +765,10 @@
           </div>
         </a>`;
       }).join('')}
+      <a class="lista item" href="#/metronomo?modo=troca" style="display:flex">
+        <div class="ic" style="background:var(--roxo-claro);color:var(--roxo)">${ic('metronomo')}</div>
+        <div class="txt"><b>Troca de acordes com metrônomo</b><span>Monte uma sequência e pratique no tempo</span></div><span class="seta">${ic('seta')}</span>
+      </a>
       <a class="lista item" href="#/braco?modo=desafio" style="display:flex">
         <div class="ic" style="background:var(--verde-claro);color:var(--verde)">${ic('braco')}</div>
         <div class="txt"><b>Desafio das notas no braço</b><span>Que nota é esta casa?</span></div><span class="seta">${ic('seta')}</span>
@@ -904,6 +913,252 @@
     if (ok && modo !== 'grau') tocarForma(ACORDES[q.id].forma);
     const r = app.querySelector('.retorno');
     if (r) r.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ================= METRÔNOMO =================
+  // Cliques agendados no relógio do áudio (precisos mesmo se a tela travar um instante).
+  // Modo "troca de acordes": mostra o acorde da vez e o próximo, trocando a cada N compassos.
+  if (!estado.metronomo) estado.metronomo = {};
+  const mt = Object.assign({ bpm: 70, compasso: 4, volume: 70, modo: 'livre', seq: [], porAcorde: 2, somAcorde: false, contagem: true }, estado.metronomo);
+  estado.metronomo = mt;
+  const BPM_MIN = 40, BPM_MAX = 200;
+  const met = { tocando: false, timer: null, raf: null, proximo: 0, batida: 0, fila: [], ganho: null, osc: [] };
+  // Item da sequência: { id, campo } (campo = usa o desenho da página daquele campo na apostila)
+  const formaDoItem = (it) => {
+    if (it.campo) { const c = CAMPOS.find((x) => x.id === it.campo); const e = c && c.acordes.map(itemCampo).find((x) => x.id === it.id); if (e) return e.forma; }
+    return ACORDES[it.id].forma;
+  };
+
+  function paginaMetronomo(r) {
+    const modo = r.q.get('modo');
+    if (r.q.get('campo') && r.q.get('graus') && met.origem !== location.hash) {
+      const c = CAMPOS.find((x) => x.id === r.q.get('campo'));
+      const its = c ? c.acordes.map(itemCampo) : [];
+      const seq = r.q.get('graus').split(',').map(Number).filter((g) => its[g]).map((g) => ({ id: its[g].id, campo: c.id }));
+      if (seq.length) { mt.seq = seq; mt.modo = 'troca'; salvar(); }
+    }
+    if (modo && met.origem !== location.hash) { mt.modo = modo === 'troca' ? 'troca' : 'livre'; }
+    met.origem = location.hash;
+    reiniciarContagem();
+    desenharMetronomo();
+    limpeza = pararMetronomo;
+    return { titulo: 'Metrônomo', voltar: null };
+  }
+
+  function salvarMt() { estado.metronomo = mt; salvar(); }
+  const totalBatidasAcorde = () => mt.compasso * mt.porAcorde;
+
+  function desenharMetronomo() {
+    const troca = mt.modo === 'troca';
+    const pontos = Array.from({ length: mt.compasso }, (_, k) => `<span class="tempo-ponto ${k === 0 ? 'forte' : ''}" data-tempo="${k}">${k + 1}</span>`).join('');
+    app.innerHTML = `
+      <div class="segmentado" style="margin-bottom:14px">
+        <button data-mmodo="livre" class="${!troca ? 'ativo' : ''}">Metrônomo</button>
+        <button data-mmodo="troca" class="${troca ? 'ativo' : ''}">Troca de acordes</button>
+      </div>
+
+      ${troca ? `<div class="card troca-palco" id="palco">${palcoTroca(-1)}</div>` : ''}
+
+      <div class="card metro">
+        <div class="tempos">${pontos}</div>
+        <div class="bpm-linha">
+          <button class="bpm-bt" data-bpm="-5" aria-label="Diminuir 5">−5</button>
+          <button class="bpm-bt" data-bpm="-1" aria-label="Diminuir 1">−</button>
+          <div class="bpm-valor"><b id="bpm">${mt.bpm}</b><small>BPM</small></div>
+          <button class="bpm-bt" data-bpm="1" aria-label="Aumentar 1">+</button>
+          <button class="bpm-bt" data-bpm="5" aria-label="Aumentar 5">+5</button>
+        </div>
+        <input type="range" class="faixa" id="bpm-faixa" min="${BPM_MIN}" max="${BPM_MAX}" value="${mt.bpm}" aria-label="Velocidade em BPM">
+        <p class="centro suave pequeno" id="andamento">${nomeAndamento(mt.bpm)}</p>
+        <div class="botoes" style="margin-top:6px">
+          <button class="btn btn-play" data-play>${met.tocando ? icPausa + ' Pausar' : icPlay + ' Iniciar'}</button>
+          <button class="btn contorno" data-reiniciar>${ic('reiniciar')} Reiniciar</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="rotulo-campo">Compasso</p>
+        <div class="segmentado">${[2, 3, 4].map((n) => `<button data-compasso="${n}" class="${mt.compasso === n ? 'ativo' : ''}">${n}/4</button>`).join('')}</div>
+        <p class="rotulo-campo" style="margin-top:16px">Volume <span class="suave" id="vol-txt">${mt.volume}%</span></p>
+        <input type="range" class="faixa" id="volume" min="0" max="100" value="${mt.volume}" aria-label="Volume">
+      </div>
+
+      ${troca ? cardSequencia() : `<div class="dica">${ic('dica')}<div>Comece devagar (60 a 70 BPM) e só aumente quando tocar <b>limpo</b> por 1 minuto seguido. O tempo 1 de cada compasso tem som mais agudo.</div></div>`}
+    `;
+    ligarMetronomo();
+  }
+
+  function nomeAndamento(b) {
+    return b < 60 ? 'Bem devagar' : b < 76 ? 'Devagar' : b < 108 ? 'Moderado' : b < 132 ? 'Rápido' : 'Muito rápido';
+  }
+
+  function palcoTroca(batidaTotal) {
+    if (!mt.seq.length) return '<p class="centro suave" style="padding:20px 0">Escolha os acordes da sequência abaixo.</p>';
+    const contando = batidaTotal < 0 && met.tocando;
+    const k = batidaTotal < 0 ? 0 : Math.floor(batidaTotal / totalBatidasAcorde()) % mt.seq.length;
+    const atual = mt.seq[k], prox = mt.seq[(k + 1) % mt.seq.length];
+    const restam = batidaTotal < 0 ? -batidaTotal : totalBatidasAcorde() - (batidaTotal % totalBatidasAcorde());
+    const noCompasso = met.tocando ? ((batidaTotal % mt.compasso) + mt.compasso) % mt.compasso : -1;
+    return `
+      <div class="palco-topo">
+        <div><span class="selo ${contando ? 'laranja' : ''}">${contando ? 'Prepare-se' : 'Agora'}</span>
+          <span class="suave pequeno">${met.tocando ? (contando ? `começa em ${restam}` : `troca em ${restam}`) : 'Toque em ▶'}</span></div>
+        <div class="tempos mini">${Array.from({ length: mt.compasso }, (_, j) => `<span class="tempo-ponto ${j === 0 ? 'forte' : ''} ${j === noCompasso ? 'on' : ''}" data-tempo="${j}"></span>`).join('')}</div>
+        <button class="bt-palco" data-alternar aria-label="${met.tocando ? 'Pausar' : 'Iniciar'}">${met.tocando ? icPausa : icPlay}</button>
+      </div>
+      <div class="palco">
+        <div class="palco-atual"><b>${cifra(atual.id)}</b>${svgAcorde(atual.id, formaDoItem(atual))}</div>
+        ${mt.seq.length > 1 ? `<div class="palco-prox"><small>Próximo</small><b>${cifra(prox.id)}</b>${svgAcorde(prox.id, formaDoItem(prox))}</div>` : ''}
+      </div>
+      <div class="palco-seq">${mt.seq.map((it, j) => `<span class="${j === k && !contando ? 'atual' : ''}">${cifra(it.id)}</span>`).join('')}</div>`;
+  }
+
+  function cardSequencia() {
+    const grupos = [['Maiores', GRUPOS_ACORDES[0].ids], ['Menores', GRUPOS_ACORDES[1].ids], ['Outros da apostila', GRUPOS_ACORDES[2].ids.concat(GRUPOS_ACORDES[3].ids)]];
+    const presets = [['G', [0, 4, 5, 3]], ['C', [0, 4, 5, 3]], ['D', [0, 3, 4, 0]], ['A', [0, 3, 4, 0]], ['C', [1, 4, 0]], ['E', [0, 3, 4, 0]]];
+    return `
+      <div class="card">
+        <div class="seq-topo"><p class="rotulo-campo" style="margin:0">Sequência (${mt.seq.length}/8)</p>${mt.seq.length ? '<button class="btn mini contorno" data-limpar-seq>Limpar</button>' : ''}</div>
+        <div class="seq-lista">${mt.seq.length ? mt.seq.map((it, j) => `<button class="seq-item" data-tirar="${j}" aria-label="Tirar ${cifra(it.id)}">${cifra(it.id)} <span>×</span></button>`).join('') : '<span class="suave pequeno">Toque nos acordes abaixo para montar a sequência.</span>'}</div>
+        <p class="rotulo-campo" style="margin-top:16px">Compassos em cada acorde</p>
+        <div class="segmentado">${[1, 2, 4].map((n) => `<button data-por="${n}" class="${mt.porAcorde === n ? 'ativo' : ''}">${n}</button>`).join('')}</div>
+        <label class="opcao"><input type="checkbox" data-som-acorde ${mt.somAcorde ? 'checked' : ''}> Tocar o som do acorde na troca</label>
+        <label class="opcao"><input type="checkbox" data-contagem ${mt.contagem ? 'checked' : ''}> Contar um compasso antes de começar</label>
+      </div>
+
+      <h3 class="secao">Progressões prontas</h3>
+      <div class="presets">${presets.map(([cid, gs]) => {
+        const c = CAMPOS.find((x) => x.id === cid); const its = c.acordes.map(itemCampo);
+        return `<button data-preset="${cid}|${gs.join(',')}"><b>${gs.map((g) => cifra(its[g].id)).join(' · ')}</b><small>${c.nome} · ${gs.map((g) => GRAUS[g].romano).join('–')}</small></button>`;
+      }).join('')}</div>
+
+      <h3 class="secao">Adicionar acorde</h3>
+      ${grupos.map(([t, ids]) => `<p class="rotulo-campo">${t}</p><div class="chips-acordes">${ids.map((id) => `<button data-add="${id}" ${mt.seq.length >= 8 ? 'disabled' : ''}>${cifra(id)}</button>`).join('')}</div>`).join('')}
+      <p class="suave pequeno" style="margin-top:10px">Os diagramas são os da apostila. Nas progressões prontas, cada acorde usa o desenho da página daquele campo.</p>`;
+  }
+
+  function ligarMetronomo() {
+    const q = (sel) => app.querySelector(sel);
+    app.querySelectorAll('[data-mmodo]').forEach((b) => b.addEventListener('click', () => { mt.modo = b.dataset.mmodo; salvarMt(); reiniciarContagem(); desenharMetronomo(); }));
+    app.querySelectorAll('[data-bpm]').forEach((b) => b.addEventListener('click', () => mudarBpm(mt.bpm + Number(b.dataset.bpm))));
+    q('#bpm-faixa').addEventListener('input', (e) => mudarBpm(Number(e.target.value)));
+    q('[data-play]').addEventListener('click', () => (met.tocando ? pausarMetronomo() : iniciarMetronomo()));
+    const palco = q('#palco');
+    if (palco) palco.addEventListener('click', (e) => { if (e.target.closest('[data-alternar]')) (met.tocando ? pausarMetronomo() : iniciarMetronomo()); });
+    q('[data-reiniciar]').addEventListener('click', () => { const tocava = met.tocando; pararMetronomo(); reiniciarContagem(); desenharMetronomo(); if (tocava) iniciarMetronomo(); });
+    app.querySelectorAll('[data-compasso]').forEach((b) => b.addEventListener('click', () => { mt.compasso = Number(b.dataset.compasso); salvarMt(); const tocava = met.tocando; pararMetronomo(); reiniciarContagem(); desenharMetronomo(); if (tocava) iniciarMetronomo(); }));
+    q('#volume').addEventListener('input', (e) => { mt.volume = Number(e.target.value); q('#vol-txt').textContent = mt.volume + '%'; if (met.ganho) met.ganho.gain.value = (mt.volume / 100) * 0.9; salvarMt(); });
+    if (mt.modo !== 'troca') return;
+    const redesenhar = () => { salvarMt(); const tocava = met.tocando; pararMetronomo(); reiniciarContagem(); desenharMetronomo(); if (tocava && mt.seq.length) iniciarMetronomo(); };
+    app.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => { if (mt.seq.length < 8) { mt.seq.push({ id: b.dataset.add, campo: null }); redesenhar(); } }));
+    app.querySelectorAll('[data-tirar]').forEach((b) => b.addEventListener('click', () => { mt.seq.splice(Number(b.dataset.tirar), 1); redesenhar(); }));
+    app.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
+      const [cid, gs] = b.dataset.preset.split('|'); const its = CAMPOS.find((x) => x.id === cid).acordes.map(itemCampo);
+      mt.seq = gs.split(',').map((g) => ({ id: its[+g].id, campo: cid })); redesenhar(); window.scrollTo({ top: 0, behavior: 'smooth' });
+    }));
+    const lim = q('[data-limpar-seq]'); if (lim) lim.addEventListener('click', () => { mt.seq = []; redesenhar(); });
+    app.querySelectorAll('[data-por]').forEach((b) => b.addEventListener('click', () => { mt.porAcorde = Number(b.dataset.por); redesenhar(); }));
+    q('[data-som-acorde]').addEventListener('change', (e) => { mt.somAcorde = e.target.checked; salvarMt(); });
+    q('[data-contagem]').addEventListener('change', (e) => { mt.contagem = e.target.checked; salvarMt(); });
+  }
+
+  function mudarBpm(v) {
+    mt.bpm = Math.max(BPM_MIN, Math.min(BPM_MAX, Math.round(v)));
+    const b = app.querySelector('#bpm'), f = app.querySelector('#bpm-faixa'), a = app.querySelector('#andamento');
+    if (b) b.textContent = mt.bpm;
+    if (f && Number(f.value) !== mt.bpm) f.value = mt.bpm;
+    if (a) a.textContent = nomeAndamento(mt.bpm);
+    salvarMt();
+  }
+
+  function reiniciarContagem() {
+    met.batida = mt.modo === 'troca' && mt.contagem ? -mt.compasso : 0;
+    met.fila = [];
+  }
+
+  function clique(t, forte) {
+    const ac = ctx();
+    const osc = ac.createOscillator(), g = ac.createGain();
+    osc.type = 'square';
+    osc.frequency.value = forte ? 1760 : 1100;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(forte ? 0.6 : 0.35, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    osc.connect(g).connect(met.ganho);
+    osc.start(t); osc.stop(t + 0.06);
+    met.osc.push({ osc, t });
+  }
+
+  function agendar() {
+    const ac = ctx();
+    while (met.proximo < ac.currentTime + 0.12) {
+      const b = met.batida;
+      const noCompasso = ((b % mt.compasso) + mt.compasso) % mt.compasso;
+      clique(met.proximo, noCompasso === 0);
+      if (mt.modo === 'troca' && mt.somAcorde && mt.seq.length && b >= 0 && b % totalBatidasAcorde() === 0) {
+        const it = mt.seq[Math.floor(b / totalBatidasAcorde()) % mt.seq.length];
+        tocarForma(formaDoItem(it), met.proximo - ac.currentTime - 0.04);
+      }
+      met.fila.push({ b, t: met.proximo });
+      met.osc = met.osc.filter((o) => o.t > ac.currentTime - 0.2);
+      met.proximo += 60 / mt.bpm;
+      met.batida++;
+    }
+  }
+
+  function quadro() {
+    const ac = ctx();
+    while (met.fila.length && met.fila[0].t <= ac.currentTime + 0.01) mostrarBatida(met.fila.shift().b);
+    met.raf = requestAnimationFrame(quadro);
+  }
+
+  function mostrarBatida(b) {
+    const noCompasso = ((b % mt.compasso) + mt.compasso) % mt.compasso;
+    app.querySelectorAll('.metro .tempo-ponto').forEach((p) => p.classList.toggle('on', Number(p.dataset.tempo) === noCompasso));
+    const palco = app.querySelector('#palco');
+    if (palco) {
+      palco.innerHTML = palcoTroca(b); // atualiza a contagem "troca em N tempos"
+      palco.classList.toggle('pulso', b >= 0 && b % totalBatidasAcorde() === 0);
+    }
+  }
+
+  function iniciarMetronomo() {
+    if (mt.modo === 'troca' && !mt.seq.length) { toast('Escolha pelo menos um acorde para a sequência'); return; }
+    const ac = ctx();
+    // iPhone (iOS 17+): toca mesmo com a chave do silencioso ligada
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* opcional */ }
+    if (!met.ganho) { met.ganho = ac.createGain(); met.ganho.connect(ac.destination); }
+    met.ganho.gain.value = (mt.volume / 100) * 0.9;
+    if (!met.fila.length && met.batida === 0 && mt.modo === 'troca' && mt.contagem) met.batida = -mt.compasso;
+    met.tocando = true;
+    met.proximo = ac.currentTime + 0.08;
+    met.fila = [];
+    agendar();
+    met.timer = setInterval(agendar, 25);
+    met.raf = requestAnimationFrame(quadro);
+    const bt = app.querySelector('[data-play]'); if (bt) bt.innerHTML = icPausa + ' Pausar';
+    // na troca de acordes, deixa o acorde da vez à vista
+    const palco = app.querySelector('#palco');
+    if (palco) { palco.innerHTML = palcoTroca(met.batida); const topo = palco.getBoundingClientRect().top; if (topo < 60 || topo > innerHeight / 3) window.scrollTo({ top: Math.max(0, scrollY + topo - 76), behavior: 'smooth' }); }
+  }
+
+  function pausarMetronomo() {
+    met.tocando = false;
+    clearInterval(met.timer); cancelAnimationFrame(met.raf);
+    // continua do mesmo ponto: volta a batida para a primeira ainda não mostrada
+    if (met.fila.length) met.batida = met.fila[0].b;
+    met.fila = [];
+    // cancela cliques já agendados que ainda não tocaram
+    const agora = audio ? audio.currentTime : 0;
+    met.osc.forEach((o) => { if (o.t > agora) { try { o.osc.stop(0); } catch (e) { /* já parado */ } } });
+    met.osc = [];
+    const bt = app.querySelector('[data-play]'); if (bt) bt.innerHTML = icPlay + ' Iniciar';
+    app.querySelectorAll('.tempo-ponto').forEach((p) => p.classList.remove('on'));
+    const palco = app.querySelector('#palco'); if (palco && mt.seq.length) palco.innerHTML = palcoTroca(met.batida < 0 ? -1 : met.batida);
+  }
+
+  function pararMetronomo() {
+    if (met.tocando) pausarMetronomo();
   }
 
   // ================= MINHAS ANOTAÇÕES =================
@@ -1161,6 +1416,20 @@
       t.escopo = ['naturais', 'todos'].includes(d.treino.escopo) ? d.treino.escopo : 'naturais';
       t.tom = d.treino.tom === 'todos' || CAMPOS.some((c) => c.id === d.treino.tom) ? d.treino.tom : 'todos';
       limpo.treino = t;
+    }
+    if (d.metronomo !== undefined) {
+      const m = d.metronomo;
+      if (!ehObjeto(m)) return falha('As configurações do metrônomo do backup estão em formato inválido.');
+      const lm = {};
+      if (Number.isInteger(m.bpm) && m.bpm >= 40 && m.bpm <= 200) lm.bpm = m.bpm;
+      if ([2, 3, 4].includes(m.compasso)) lm.compasso = m.compasso;
+      if (Number.isInteger(m.volume) && m.volume >= 0 && m.volume <= 100) lm.volume = m.volume;
+      if (['livre', 'troca'].includes(m.modo)) lm.modo = m.modo;
+      if ([1, 2, 4].includes(m.porAcorde)) lm.porAcorde = m.porAcorde;
+      if (typeof m.somAcorde === 'boolean') lm.somAcorde = m.somAcorde;
+      if (typeof m.contagem === 'boolean') lm.contagem = m.contagem;
+      if (Array.isArray(m.seq)) lm.seq = m.seq.filter((it) => ehObjeto(it) && ACORDES[it.id] && (it.campo === null || CAMPOS.some((c) => c.id === it.campo))).slice(0, 8).map((it) => ({ id: it.id, campo: it.campo }));
+      limpo.metronomo = lm;
     }
     if (CAMPOS.some((c) => c.id === d.ultimoCampo)) limpo.ultimoCampo = d.ultimoCampo;
     if (typeof d.telaAcesa === 'boolean') limpo.telaAcesa = d.telaAcesa;
