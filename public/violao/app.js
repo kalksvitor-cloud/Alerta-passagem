@@ -62,6 +62,7 @@
     reiniciar: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5',
     treino: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
     metronomo: 'M9 3h6l4 18H5zM12 17l5-11M8 14h8',
+    capo: 'M3 9h18v5H3zM6 14v7M10 14v7M14 14v7M18 14v7M6 3v6M10 3v6M14 3v6M18 3v6',
     tela: 'M12 3v1M12 20v1M4.2 4.2l.7.7M19.1 19.1l.7.7M3 12h1M20 12h1M4.2 19.8l.7-.7M19.1 4.9l.7-.7M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
   };
   const ic = (n) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICONES[n]}"/></svg>`;
@@ -193,7 +194,7 @@
     return { partes, q: new URLSearchParams(qs || '') };
   }
 
-  const PAGINAS = { '': inicio, acordes: paginaAcordes, campos: paginaCampos, braco: paginaBraco, estudar: paginaEstudar, treino: paginaTreino, metronomo: paginaMetronomo, anotacoes: paginaAnotacoes };
+  const PAGINAS = { '': inicio, acordes: paginaAcordes, campos: paginaCampos, braco: paginaBraco, estudar: paginaEstudar, treino: paginaTreino, metronomo: paginaMetronomo, capo: paginaCapo, anotacoes: paginaAnotacoes };
   let limpeza = null;
 
   function render(manterRolagem) {
@@ -207,7 +208,7 @@
     voltarEl.hidden = !info.voltar;
     voltarEl.dataset.para = info.voltar || '';
     anotEl.classList.toggle('marcado', secao === 'anotacoes');
-    const secMenu = secao === 'treino' || secao === 'metronomo' ? 'estudar' : secao;
+    const secMenu = ['treino', 'metronomo', 'capo'].includes(secao) ? 'estudar' : secao;
     document.querySelectorAll('.menu a').forEach((a) => a.classList.toggle('ativo', a.dataset.secao === secMenu));
     if (!manterRolagem) window.scrollTo(0, 0);
   }
@@ -264,6 +265,7 @@
         ${atalho('#/estudar', 'estudar', 'laranja', 'Estudar', `${MODULOS.length} módulos · ${AULAS.length} aulas`)}
         ${atalho('#/treino', 'treino', 'azul', 'Treino', 'Memorize acordes e graus')}
         ${atalho('#/metronomo', 'metronomo', 'verde', 'Metrônomo', 'Tempo e troca de acordes')}
+        ${atalho('#/capo', 'capo', 'laranja', 'Capotraste', 'Simulador e transposição')}
         ${atalho('#/anotacoes', 'anotar', '', 'Minhas anotações', estado.anotacoes.length ? `${estado.anotacoes.length} ${estado.anotacoes.length > 1 ? 'registros' : 'registro'}` : 'Dúvidas e observações')}
       </div>
       ${recentes.length ? `<h3 class="secao">Últimos estudos</h3><div class="lista">${recentes.map((r) => `
@@ -413,6 +415,7 @@
       ${comparacao(id)}
 
       ${ondeAparece ? `<h3 class="secao">Aparece nos campos harmônicos</h3><div class="lista">${ondeAparece}</div>` : ''}
+      <a class="lista item" href="#/capo?forma=${encodeURIComponent(id)}" style="display:flex"><div class="ic" style="background:var(--laranja-claro);color:var(--laranja)">${ic('capo')}</div><div class="txt"><b>Usar com capotraste</b><span>Veja qual acorde soa em cada casa</span></div><span class="seta">${ic('seta')}</span></a>
 
       <div class="botoes" style="margin-top:22px">
         <a class="btn contorno" href="${rotaAcorde(ant)}">${ic('voltar')} ${cifra(ant)}</a>
@@ -647,6 +650,11 @@
         return `<div class="acordes-aula">${gs.map((g) => miniAcorde(its[g].id, its[g].forma, GRAUS[g].romano + ' · ')).join('')}</div>`;
       }
       if (b.t === 'notas') return `<div class="card">${b.titulo ? `<p class="suave pequeno centro" style="margin-bottom:10px">${esc(b.titulo)}</p>` : ''}<div class="fila-notas">${b.notas.map((n) => `<div class="nota-bola">${simb(n)}<small>${NOMES_NOTAS[n[0]]}${n[1] === '#' ? '♯' : ''}</small></div>`).join('')}</div></div>`;
+      if (b.t === 'capo') return `<div class="card centro"><div class="braco-capo-solo">${svgBracoCapo(b.casa, null, null)}</div><p class="suave pequeno" style="margin-top:8px">${esc(b.legenda || '')}</p></div>`;
+      if (b.t === 'capoex') return capoComparacao(b.forma, b.casa);
+      if (b.t === 'capolista') return `<div class="capo-exemplos">${b.itens.map(([id, c]) => { const so = soando(id, c); return `<a href="#/capo?forma=${encodeURIComponent(id)}&casa=${c}"><span><b>${cifra(id)}</b> + capo ${c}</span><b class="soa">→ ${so.cifra}</b></a>`; }).join('')}</div>`;
+      if (b.t === 'capoprog') return capoProgressao(b.campo, b.graus, b.casa);
+      if (b.t === 'link') return `<a class="btn claro largo" style="margin-bottom:14px" href="${b.rota}">${ic('capo')} ${esc(b.titulo)}</a>`;
       if (b.t === 'braco') return `<a class="btn claro largo" style="margin-bottom:14px" href="#/braco?notas=${encodeURIComponent(b.notas.join(','))}&titulo=${encodeURIComponent(b.titulo)}">${ic('braco')} ${esc(b.titulo)}</a>`;
       return '';
     }).join('');
@@ -719,6 +727,7 @@
     acorde: { titulo: 'Qual é este acorde?', desc: 'Veja o desenho da apostila e escolha o nome.', icone: 'acordes' },
     fundamental: { titulo: 'Onde está a fundamental?', desc: 'Toque na corda da fundamental ⊙, a nota mais grave.', icone: 'notas' },
     grau: { titulo: 'Qual é o grau?', desc: 'Graus e acordes de cada campo harmônico.', icone: 'campos' },
+    capo: { titulo: 'Qual acorde soa com o capo?', desc: 'Desenho + casa do capotraste = acorde que soa.', icone: 'capo' },
   };
   const NATURAIS = GRUPOS_ACORDES[0].ids.concat(GRUPOS_ACORDES[1].ids);
   const TODOS = GRUPOS_ACORDES.flatMap((g) => g.ids);
@@ -743,6 +752,7 @@
     return Object.entries(st.itens).filter(([, v]) => v.e > v.c).sort((a, b) => (b[1].e - b[1].c) - (a[1].e - a[1].c)).slice(0, 6).map(([k]) => k);
   }
   const rotuloItem = (modo, k) => {
+    if (modo === 'capo') { const [cid, c] = k.split(':'); return `${cifra(cid)} +${c}`; }
     if (modo !== 'grau') return cifra(k);
     const [cid, g] = k.split(':');
     return `${simb(cid)}: ${GRAUS[+g].romano}`;
@@ -773,12 +783,12 @@
         <div class="ic" style="background:var(--verde-claro);color:var(--verde)">${ic('braco')}</div>
         <div class="txt"><b>Desafio das notas no braço</b><span>Que nota é esta casa?</span></div><span class="seta">${ic('seta')}</span>
       </a>
-      ${['acorde', 'fundamental', 'grau'].some((m) => statsDe(m).total) ? '<button class="btn contorno largo" data-zerar style="margin-top:6px">Zerar resultados do treino</button>' : ''}
+      ${Object.keys(MODOS).some((m) => statsDe(m).total) ? '<button class="btn contorno largo" data-zerar style="margin-top:6px">Zerar resultados do treino</button>' : ''}
     `;
     const z = app.querySelector('[data-zerar]');
     if (z) z.addEventListener('click', () => {
       if (!confirm('Apagar todos os resultados do treino?')) return;
-      ['acorde', 'fundamental', 'grau'].forEach((m) => delete tr[m]);
+      Object.keys(MODOS).forEach((m) => delete tr[m]);
       salvar(); paginaTreino(r); toast('Resultados zerados');
     });
     return { titulo: 'Treino', voltar: '#/estudar' };
@@ -795,6 +805,7 @@
         .sort((m, n) => n.p - m.p).slice(0, 3).map((o) => o.x);
       return { chave: id, id, opcoes: embaralhar([id].concat(outros)), certa: id };
     }
+    if (modo === 'capo') return perguntaCapo();
     // grau
     const campos = tr.tom === 'todos' ? CAMPOS : CAMPOS.filter((c) => c.id === tr.tom);
     const chaves = campos.flatMap((c) => c.acordes.map((_, g) => `${c.id}:${g}`));
@@ -840,7 +851,7 @@
           <p class="suave pequeno centro" style="margin-top:8px">Toque no botão embaixo da corda onde está a fundamental (a nota que dá nome ao acorde, no baixo).</p>
         </div>`;
     } else {
-      corpo = `<div class="card"><p style="font-size:19px;line-height:1.4">${q.pergunta}</p></div>
+      corpo = `<div class="card pergunta-txt">${q.pergunta}</div>
         <div class="respostas-grandes">${q.opcoes.map((o) => `<button data-r="${o.v}" class="${respondida ? (o.v === q.certa ? 'certo' : o.v === resposta ? 'errado' : '') : ''}" ${respondida ? 'disabled' : ''}><b>${o.t}</b><small>${o.s}</small></button>`).join('')}</div>`;
     }
 
@@ -852,6 +863,10 @@
         const a = ACORDES[q.id], i = raizDaForma(q.id, a.forma);
         detalhe = `A fundamental de ${cifra(q.id)} é <b>${simb(a.notas[0])}</b>, na ${nomeCorda(i)}${a.forma.casas[i] === 0 ? ' solta' : ', casa ' + a.forma.casas[i]}.`;
         idOuvir = q.id;
+      } else if (modo === 'capo') {
+        const so = soando(q.id, q.casa);
+        detalhe = `Desenho de <b>${cifra(q.id)}</b> com capo na casa <b>${q.casa}</b> soa <b>${so.cifra}</b> (${so.nome})${so.altCifra ? `, também escrito ${so.altCifra}` : ''}. ${explicaPassos(q.id, q.casa)}`;
+        idOuvir = q.id; formaOuvir = formaComCapo(ACORDES[q.id].forma, q.casa);
       } else {
         const it = q.campo.acordes.map(itemCampo)[q.g];
         detalhe = `No campo de ${q.campo.nome}, o grau <b>${GRAUS[q.g].romano}</b> (${GRAUS[q.g].nome}) é <b>${cifra(it.id)}</b>.`;
@@ -861,7 +876,7 @@
           <b>${acertou ? 'Certo!' : 'Ainda não.'}</b> ${detalhe}
           <div class="botoes" style="margin-top:12px">
             <button class="btn mini contorno" data-ouvir>${icPlay} Ouvir</button>
-            <a class="btn mini contorno" href="${modo === 'grau' ? '#/campos/' + q.campo.id : rotaAcorde(idOuvir)}">${modo === 'grau' ? 'Ver o campo' : 'Ver o acorde'}</a>
+            <a class="btn mini contorno" href="${modo === 'grau' ? '#/campos/' + q.campo.id : modo === 'capo' ? `#/capo?forma=${encodeURIComponent(q.id)}&casa=${q.casa}` : rotaAcorde(idOuvir)}">${modo === 'grau' ? 'Ver o campo' : modo === 'capo' ? 'Ver no simulador' : 'Ver o acorde'}</a>
           </div>
         </div>
         <button class="btn largo" data-proxima style="margin-top:12px">Próxima ${ic('seta')}</button>`;
@@ -882,7 +897,7 @@
       ${retorno}
     `;
 
-    app.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => responderQuiz(modo, modo === 'acorde' ? b.dataset.r : +b.dataset.r)));
+    app.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => responderQuiz(modo, modo === 'acorde' || modo === 'capo' ? b.dataset.r : +b.dataset.r)));
     const prox = app.querySelector('[data-proxima]');
     if (prox) prox.addEventListener('click', () => { sessao.ultimo = sessao.q.chave; sessao.q = novaPergunta(modo); desenharQuiz(modo, null); window.scrollTo(0, 0); mostrarRespostas(); });
     app.querySelectorAll('[data-escopo]').forEach((b) => b.addEventListener('click', () => { tr.escopo = b.dataset.escopo; salvar(); sessao.q = novaPergunta(modo); desenharQuiz(modo, null); }));
@@ -910,9 +925,181 @@
     st.total++; sessao.total++;
     salvar();
     desenharQuiz(modo, resposta);
-    if (ok && modo !== 'grau') tocarForma(ACORDES[q.id].forma);
+    if (ok && modo === 'capo') tocarForma(formaComCapo(ACORDES[q.id].forma, q.casa));
+    else if (ok && modo !== 'grau') tocarForma(ACORDES[q.id].forma);
     const r = app.querySelector('.retorno');
     if (r) r.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // ================= CAPOTRASTE E TRANSPOSIÇÃO =================
+  // O desenho (acorde da apostila) não muda; cada casa do capo sobe o som um semitom.
+  // Nomes do acorde que soa: grafia usual para cada tipo (ex.: D♭ maior, C♯m, F♯°), com a equivalente.
+  const SOA_NOMES = {
+    maior: ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'],
+    menor: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'],
+    dim: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'],
+  };
+  const ENARMONICO = { 'C#': 'Db', Db: 'C#', 'D#': 'Eb', Eb: 'D#', 'F#': 'Gb', Gb: 'F#', 'G#': 'Ab', Ab: 'G#', 'A#': 'Bb', Bb: 'A#' };
+  const sufixoTipo = (tipo) => (tipo === 'menor' ? 'm' : tipo === 'dim' ? '°' : '');
+  function soando(id, casa) {
+    const a = ACORDES[id];
+    const pc = (pcDe(raizDe(id)) + casa) % 12;
+    const raiz = SOA_NOMES[a.tipo][pc];
+    const alt = ENARMONICO[raiz];
+    return { pc, tipo: a.tipo, raiz, cifra: simb(raiz) + sufixoTipo(a.tipo), altCifra: alt ? simb(alt) + sufixoTipo(a.tipo) : null,
+      nome: nomeNota(raiz) + ' ' + TIPO_NOME[a.tipo] };
+  }
+  const formaComCapo = (forma, casa) => ({ casas: forma.casas.map((c) => (c < 0 ? c : c + casa)), dedos: forma.dedos });
+  function explicaPassos(id, casa) {
+    const r = pcDe(raizDe(id));
+    const passos = [];
+    for (let k = 0; k <= casa; k++) passos.push(simb(k === casa ? soando(id, casa).raiz : CROMATICA[(r + k) % 12]));
+    passos[0] = simb(raizDe(id));
+    return `Conte ${casa} ${casa === 1 ? 'casa' : 'casas'}: ${passos.join(' → ')}.`;
+  }
+
+  // Braço do violão (vertical) com o capotraste e, opcionalmente, o desenho do acorde a partir dele
+  function svgBracoCapo(casa, id, forma) {
+    const usadas = forma ? forma.casas.filter((c) => c > 0) : [];
+    const ultima = Math.min(20, Math.max(12, casa + (usadas.length ? Math.max(...usadas) : 0) + 1));
+    const x0 = 40, dx = 24, y0 = 34, h = 26;
+    const xs = (i) => x0 + i * dx, alt = y0 + ultima * h + 10;
+    const roxo = '#6a4cf5';
+    let s = `<svg viewBox="0 0 200 ${alt}" role="img" aria-label="Braço com capotraste na casa ${casa}" font-family="inherit">`;
+    s += `<rect x="${x0 - 9}" y="${y0}" width="${dx * 5 + 18}" height="${ultima * h}" rx="4" fill="#f6f1e7"/>`;
+    [3, 5, 7, 9, 15, 17, 19].filter((n) => n <= ultima).forEach((n) => (s += `<circle cx="100" cy="${y0 + (n - 0.5) * h}" r="4.5" fill="#e6dccb"/>`));
+    if (ultima >= 12) s += `<circle cx="86" cy="${y0 + 11.5 * h}" r="4.5" fill="#e6dccb"/><circle cx="114" cy="${y0 + 11.5 * h}" r="4.5" fill="#e6dccb"/>`;
+    for (let k = 1; k <= ultima; k++) s += `<line x1="${x0 - 9}" x2="${xs(5) + 9}" y1="${y0 + k * h}" y2="${y0 + k * h}" stroke="#cfc4ae" stroke-width="2"/>`;
+    s += `<rect x="${x0 - 11}" y="${y0 - 6}" width="${dx * 5 + 22}" height="7" rx="2" fill="#2b2940"/>`;
+    for (let i = 0; i < 6; i++) s += `<line x1="${xs(i)}" x2="${xs(i)}" y1="${y0}" y2="${y0 + ultima * h}" stroke="#a89f8c" stroke-width="${(2.4 - i * 0.28).toFixed(1)}"/>`;
+    for (let k = 1; k <= ultima; k++) {
+      const eCapo = k === casa;
+      s += `<text x="${x0 - 15}" y="${y0 + (k - 0.5) * h + 4.5}" text-anchor="end" font-size="${eCapo ? 14 : 11}" font-weight="${eCapo ? 800 : 600}" fill="${eCapo ? roxo : '#b3afc4'}">${k}</text>`;
+    }
+    // desenho do acorde, contado a partir do capo
+    if (forma) {
+      const raiz = forma.casas.findIndex((c, i) => c >= 0 && (CORDAS_PC[i] + c) % 12 === pcDe(ACORDES[id].notas[0]));
+      forma.casas.forEach((c, i) => {
+        const x = xs(i), y = y0 + (casa - 0.82) * h;
+        if (c < 0) s += `<path d="M${x - 4.5} ${y - 4.5}l9 9M${x + 4.5} ${y - 4.5}l-9 9" stroke="#a5a2b8" stroke-width="2.2" stroke-linecap="round"/>`;
+        else if (c === 0) s += `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="${i === raiz ? roxo : '#6b6a80'}" stroke-width="2"/>${i === raiz ? `<circle cx="${x}" cy="${y}" r="2" fill="${roxo}"/>` : ''}`;
+        if (c <= 0) return;
+        const cy = y0 + (casa + c - 0.5) * h;
+        s += i === raiz ? `<circle cx="${x}" cy="${cy}" r="10" fill="#fff" stroke="${roxo}" stroke-width="2.4"/>` : `<circle cx="${x}" cy="${cy}" r="10.5" fill="${roxo}"/>`;
+        if (forma.dedos[i]) s += `<text x="${x}" y="${cy + 4.5}" text-anchor="middle" font-size="13" font-weight="800" fill="${i === raiz ? roxo : '#fff'}">${forma.dedos[i]}</text>`;
+      });
+    }
+    // o capotraste: barra escura atravessando as 6 cordas, logo atrás do traste
+    const yc = y0 + (casa - 0.3) * h;
+    s += `<rect x="${x0 - 14}" y="${yc - 6}" width="${dx * 5 + 28}" height="12" rx="6" fill="#2b2940"/>`;
+    s += `<rect x="${xs(5) + 12}" y="${yc - 9}" width="12" height="18" rx="4" fill="#d9730d"/>`;
+    return s + '</svg>';
+  }
+
+  function capoComparacao(id, casa) {
+    const so = soando(id, casa);
+    return `<div class="card capo-comp">
+        <div class="capo-lados">
+          <div><p class="rotulo-campo">Acorde tocado</p><b class="capo-nome">${cifra(id)}</b><small>o desenho dos dedos</small>${svgAcorde(id, ACORDES[id].forma)}</div>
+          <div><p class="rotulo-campo">No braço · capo ${casa}</p><b class="capo-nome soa">${so.cifra}</b><small>o acorde que soa</small><div class="braco-capo">${svgBracoCapo(casa, id, ACORDES[id].forma)}</div></div>
+        </div>
+        <p class="capo-frase">Você faz o desenho de <b>${cifra(id)}</b>, com capo na casa <b>${casa}</b>, e o violão soa <b class="soa">${so.cifra}</b> (${so.nome}).</p>
+      </div>`;
+  }
+
+  function capoProgressao(cid, graus, casa) {
+    const c = CAMPOS.find((x) => x.id === cid);
+    const its = c.acordes.map(itemCampo);
+    const tomSoa = soando(cid, casa);
+    return `<div class="card capo-prog">
+        <div class="linha-prog"><span class="rotulo-campo">Você toca</span>${graus.map((g) => `<b>${cifra(its[g].id)}</b>`).join('')}</div>
+        <div class="linha-prog"><span class="rotulo-campo">Soa</span>${graus.map((g) => `<b class="soa">${soando(its[g].id, casa).cifra}</b>`).join('')}</div>
+        <p class="suave pequeno" style="margin-top:10px">Tonalidade: desenhos de <b>${c.nome}</b> + capo na casa ${casa} = <b>${tomSoa.nome}</b>.</p>
+      </div>`;
+  }
+
+  function paginaCapo(r) {
+    const cs = estado.capo || (estado.capo = { forma: 'C', casa: 2 });
+    const f = r.q.get('forma'), c = Number(r.q.get('casa'));
+    if (f && ACORDES[f]) cs.forma = f;
+    if (Number.isInteger(c) && c >= 1 && c <= 11) cs.casa = c;
+    salvar();
+    desenharCapo();
+    return { titulo: 'Capotraste' };
+  }
+
+  function desenharCapo() {
+    const cs = estado.capo, id = cs.forma, casa = cs.casa, a = ACORDES[id], so = soando(id, casa);
+    const tom = a.tipo === 'dim'
+      ? `<p>Acordes diminutos costumam aparecer de passagem e não definem o tom da música.</p>`
+      : `<p>Se a música está em <b>${nomeAcorde(id)}</b> e você usa esses desenhos com o capo na casa <b>${casa}</b>, ela soa em <b>${so.nome}</b>${so.altCifra ? ` (escrito ${so.cifra}; também ${so.altCifra})` : ''}.</p>
+         <p class="suave pequeno">Todos os outros acordes da música sobem os mesmos ${casa} ${casa === 1 ? 'semitom' : 'semitons'}.</p>`;
+    app.innerHTML = `
+      <div class="card">
+        <p class="rotulo-campo">Acorde que você vai tocar (desenho)</p>
+        <select id="capo-forma" class="campo-texto select-grande" aria-label="Acorde">
+          ${GRUPOS_ACORDES.map((g) => `<optgroup label="${g.titulo}">${g.ids.map((i) => `<option value="${i}" ${i === id ? 'selected' : ''}>${cifra(i)} · ${nomeAcorde(i)}</option>`).join('')}</optgroup>`).join('')}
+        </select>
+        <p class="rotulo-campo" style="margin-top:16px">Casa do capotraste</p>
+        <div class="bpm-linha">
+          <button class="bpm-bt" data-casa="-1" aria-label="Uma casa abaixo" ${casa <= 1 ? 'disabled' : ''}>−</button>
+          <div class="bpm-valor"><b>${casa}</b><small>CASA</small></div>
+          <button class="bpm-bt" data-casa="1" aria-label="Uma casa acima" ${casa >= 11 ? 'disabled' : ''}>+</button>
+        </div>
+        <input type="range" class="faixa" id="capo-casa" min="1" max="11" value="${casa}" aria-label="Casa do capotraste">
+      </div>
+
+      <div class="capo-resultado">
+        <span>Você toca</span><b>${cifra(id)}</b><span class="seta-res">→ soa</span><b class="soa">${so.cifra}</b>
+        <small>${so.nome}${so.altCifra ? ` · também escrito ${so.altCifra}` : ''}</small>
+      </div>
+      <p class="suave pequeno centro" style="margin:-4px 8px 14px">${explicaPassos(id, casa)}</p>
+
+      ${capoComparacao(id, casa)}
+      <div class="botoes" style="margin-bottom:14px">
+        <button class="btn contorno" data-ouvir-sem>${icPlay} Sem capo</button>
+        <button class="btn" data-ouvir-com>${icPlay} Com capo ${casa}</button>
+      </div>
+
+      <h3 class="secao">Tonalidade resultante</h3>
+      <div class="card conteudo">${tom}</div>
+
+      <h3 class="secao">Casa por casa: desenho de ${cifra(id)}</h3>
+      <div class="lista capo-tabela">${Array.from({ length: 11 }, (_, k) => { const n = k + 1, s2 = soando(id, n); return `
+        <button class="item ${n === casa ? 'atual' : ''}" data-ir-casa="${n}"><div class="ic">${n}</div><div class="txt"><b>${s2.cifra}${s2.altCifra ? ` <span class="suave">/ ${s2.altCifra}</span>` : ''}</b><span>${s2.nome}</span></div></button>`; }).join('')}</div>
+
+      <a class="lista item" href="#/treino/capo" style="display:flex"><div class="ic" style="background:var(--azul-claro);color:var(--azul)">${ic('treino')}</div><div class="txt"><b>Treinar</b><span>Qual acorde soa com o capo?</span></div><span class="seta">${ic('seta')}</span></a>
+      <a class="lista item" href="#/estudar/capo-como" style="display:flex"><div class="ic">${ic('estudar')}</div><div class="txt"><b>Aula: desenho × som</b><span>A diferença entre acorde tocado e soado</span></div><span class="seta">${ic('seta')}</span></a>
+    `;
+    const mudar = (forma, novaCasa) => { estado.capo = { forma, casa: Math.max(1, Math.min(11, novaCasa)) }; salvar(); const y = scrollY; desenharCapo(); window.scrollTo(0, y); };
+    app.querySelector('#capo-forma').addEventListener('change', (e) => mudar(e.target.value, casa));
+    app.querySelectorAll('[data-casa]').forEach((b) => b.addEventListener('click', () => mudar(id, casa + Number(b.dataset.casa))));
+    app.querySelector('#capo-casa').addEventListener('input', (e) => mudar(id, Number(e.target.value)));
+    app.querySelectorAll('[data-ir-casa]').forEach((b) => b.addEventListener('click', () => { mudar(id, Number(b.dataset.irCasa)); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
+    app.querySelector('[data-ouvir-sem]').addEventListener('click', () => tocarForma(a.forma));
+    app.querySelector('[data-ouvir-com]').addEventListener('click', () => tocarForma(formaComCapo(a.forma, casa)));
+  }
+
+  // Pergunta do treino: "qual acorde soa?" ou "em que casa vai o capo?"
+  function perguntaCapo() {
+    const pool = tr.escopo === 'todos' ? TODOS : NATURAIS;
+    const chaves = pool.flatMap((id) => [1, 2, 3, 4, 5, 6, 7].map((c) => `${id}:${c}`));
+    const chave = sortear('capo', chaves);
+    const [id, cs] = chave.split(':'); const casa = +cs;
+    const so = soando(id, casa);
+    const desenho = `<div class="capo-pergunta-diag">${svgAcorde(id, ACORDES[id].forma)}</div>`;
+    if (Math.random() < 0.65) {
+      // distratores: esquecer o capo, contar uma casa a mais/a menos, duas a mais
+      const cand = [casa + 1, casa - 1, 0, casa + 2, casa - 2].filter((c) => c >= 0 && c !== casa);
+      const opc = [casa].concat(embaralhar(cand).slice(0, 3)); // deslocamentos diferentes (0 a 9) = acordes diferentes
+      return { chave, id, casa, tipo: 'soa', certa: String(so.pc),
+        pergunta: `${desenho}<p>Você faz o desenho de <b>${cifra(id)}</b> com o capotraste na <b>casa ${casa}</b>. Qual acorde <b>soa</b>?</p>`,
+        opcoes: embaralhar(opc).map((c) => { const x = soando(id, c); return { v: String(x.pc), t: x.cifra, s: x.altCifra ? `ou ${x.altCifra}` : x.nome }; }) };
+    }
+    const opc = [casa].concat(embaralhar([casa - 1, casa + 1, casa + 2, casa - 2, casa + 3].filter((c) => c >= 1 && c <= 11)).slice(0, 3)).sort((x, y) => x - y);
+    return { chave, id, casa, tipo: 'casa', certa: String(casa),
+      pergunta: `${desenho}<p>A música pede <b>${so.cifra}</b> (${so.nome}). Você quer tocar com o desenho de <b>${cifra(id)}</b>. Em que <b>casa</b> vai o capotraste?</p>`,
+      opcoes: opc.map((c) => ({ v: String(c), t: `Casa ${c}`, s: c === 1 ? '1 semitom' : `${c} semitons` })) };
   }
 
   // ================= METRÔNOMO =================
@@ -1285,7 +1472,7 @@
   const BACKUP_APP = 'meu-violao';
   const BACKUP_VERSAO = 1;
   const CHAVE_ANTES = CHAVE + '-antes-da-importacao';
-  const MODOS_TREINO = ['acorde', 'fundamental', 'grau'];
+  const MODOS_TREINO = ['acorde', 'fundamental', 'grau', 'capo'];
 
   const resumoDados = (d) => ({
     anotacoes: (d.anotacoes || []).length,
@@ -1431,6 +1618,7 @@
       if (Array.isArray(m.seq)) lm.seq = m.seq.filter((it) => ehObjeto(it) && ACORDES[it.id] && (it.campo === null || CAMPOS.some((c) => c.id === it.campo))).slice(0, 8).map((it) => ({ id: it.id, campo: it.campo }));
       limpo.metronomo = lm;
     }
+    if (ehObjeto(d.capo) && ACORDES[d.capo.forma] && Number.isInteger(d.capo.casa) && d.capo.casa >= 1 && d.capo.casa <= 11) limpo.capo = { forma: d.capo.forma, casa: d.capo.casa };
     if (CAMPOS.some((c) => c.id === d.ultimoCampo)) limpo.ultimoCampo = d.ultimoCampo;
     if (typeof d.telaAcesa === 'boolean') limpo.telaAcesa = d.telaAcesa;
     if (num(d.ultimoBackup)) limpo.ultimoBackup = d.ultimoBackup;
