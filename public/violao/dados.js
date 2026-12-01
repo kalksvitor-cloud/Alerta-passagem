@@ -116,6 +116,11 @@ const PROGRESSOES = [
  *   { t: 'campo', id, graus? }      acordes de um campo, com o desenho da apostila
  *   { t: 'notas', notas: [...] }    sequência de notas em destaque
  *   { t: 'braco', notas: [...], titulo }  botão para ver no braço
+ *   { t: 'capo', casa, legenda }    braço com o capotraste
+ *   { t: 'capoex', forma, casa }    desenho da apostila + braço com capo + acorde que soa
+ *   { t: 'capolista', itens }       exemplos [desenho, casa]
+ *   { t: 'capoprog', campo, graus, casa }  progressão transposta pelo capo
+ *   { t: 'link', rota, titulo }     botão para outra tela
  */
 const AULAS = [
   {
@@ -264,6 +269,66 @@ const AULAS = [
       { p: 'Qual a melhor forma de treinar trocas?', opcoes: ['Rápido desde o começo', 'Devagar e constante, aumentando aos poucos', 'Só tocar músicas inteiras'], certa: 1, explica: 'Precisão primeiro, velocidade depois.' },
     ],
   },
+  {
+    id: 'capo-o-que',
+    titulo: 'O que é o capotraste',
+    resumo: 'Para que serve e como colocar no braço.',
+    minutos: 6,
+    blocos: [
+      { t: 'texto', html: '<p>O <b>capotraste</b> (ou só <b>capo</b>) é uma braçadeira que prende <b>todas as cordas</b> numa mesma casa.</p><p>Com ele no braço, é como se o violão ficasse <b>mais curto</b>: o capo passa a ser o novo começo do braço, no lugar da peça onde as cordas se apoiam lá em cima.</p>' },
+      { t: 'capo', casa: 2, legenda: 'Capo na casa 2: as cordas soltas agora começam aqui.' },
+      { t: 'texto', html: '<p><b>Para que serve:</b></p><ul><li>Deixar a música <b>mais aguda</b>, no tom que fica bom para a voz.</li><li>Tocar num tom difícil usando <b>desenhos fáceis</b> (C, G, D, Em…).</li><li>Deixar o som <b>mais brilhante</b>.</li></ul>' },
+      { t: 'texto', html: '<p><b>Como colocar:</b> encaixe o capo <b>logo atrás do traste</b> (a barrinha de metal), do lado da cabeça do violão, bem reto. Aperte o suficiente para as cordas soarem limpas, sem exagerar. Depois, confira a afinação.</p>' },
+      { t: 'dica', html: '<b>Cada casa = meio tom</b> (um semitom). Capo na casa 1 sobe tudo meio tom; na casa 2, um tom; na casa 12, uma oitava (as mesmas notas, mais agudas).' },
+      { t: 'notas', titulo: 'Cordas soltas com capo na casa 2 (6ª à 1ª)', notas: ['F#', 'B', 'E', 'A', 'C#', 'F#'] },
+    ],
+    exercicios: [
+      { p: 'O que o capotraste faz?', opcoes: ['Prende todas as cordas numa casa', 'Afina o violão', 'Abafa as cordas'], certa: 0, explica: 'Ele funciona como um novo começo do braço.' },
+      { p: 'Cada casa que o capo sobe eleva o som em…', opcoes: ['Um tom', 'Meio tom (semitom)', 'Uma oitava'], certa: 1, explica: 'Uma casa = um semitom.' },
+      { p: 'Onde o capo deve ficar?', opcoes: ['No meio da casa', 'Logo atrás do traste', 'Em cima do traste'], certa: 1, explica: 'Perto do traste as cordas soam limpas, como quando você aperta com o dedo.' },
+    ],
+  },
+  {
+    id: 'capo-como',
+    titulo: 'Desenho × som',
+    resumo: 'O acorde que você toca e o acorde que soa.',
+    minutos: 7,
+    blocos: [
+      { t: 'texto', html: '<p>Com o capo, cada acorde tem <b>dois nomes</b>:</p><ul><li><b>Acorde tocado (desenho):</b> a forma que os dedos fazem. É o desenho da apostila, contando as casas <b>a partir do capo</b>.</li><li><b>Acorde soado:</b> o som que realmente sai do violão.</li></ul><p>Os dedos fazem o desenho de sempre. Quem muda o som é o capo.</p>' },
+      { t: 'capoex', forma: 'C', casa: 2 },
+      { t: 'texto', html: '<p><b>A regra:</b> a partir do nome do desenho, ande <b>uma nota da escala cromática para cada casa</b> do capo.</p><p>C → C♯ (casa 1) → <b>D (casa 2)</b>.</p>' },
+      { t: 'notas', titulo: 'Escala cromática (cada passo = 1 casa)', notas: ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] },
+      { t: 'texto', html: '<p>O <b>tipo do acorde não muda</b>: maior continua maior e menor continua menor.</p>' },
+      { t: 'capoex', forma: 'Em', casa: 2 },
+      { t: 'dica', html: 'Lembre que <b>E → F</b> e <b>B → C</b> são só meio tom (uma casa). Por isso <b>E com capo na casa 1 = F</b>.' },
+    ],
+    exercicios: [
+      { p: 'Com o capo, o "desenho" do acorde é…', opcoes: ['O som que sai do violão', 'A forma que os dedos fazem', 'A casa do capo'], certa: 1, explica: 'O desenho é a forma dos dedos; o som real é o acorde soado.' },
+      { p: 'Desenho de C com capo na casa 2 soa…', opcoes: ['C♯', 'D', 'E'], certa: 1, explica: 'C → C♯ → D: duas casas.' },
+      { p: 'Desenho de Am com capo na casa 3 soa…', opcoes: ['C', 'Cm', 'B♭m'], certa: 1, explica: 'A → A♯ → B → C, e menor continua menor: Cm.' },
+      { p: 'Desenho de E com capo na casa 1 soa…', opcoes: ['E♯', 'F', 'F♯'], certa: 1, explica: 'Entre Mi e Fá há só meio tom.' },
+    ],
+  },
+  {
+    id: 'capo-pratica',
+    titulo: 'Capotraste na prática',
+    resumo: 'Transpor uma música inteira.',
+    minutos: 8,
+    blocos: [
+      { t: 'texto', html: '<p>Alguns exemplos para fixar. Toque em um deles para abrir no simulador.</p>' },
+      { t: 'capolista', itens: [['C', 2], ['G', 2], ['E', 1], ['Am', 3], ['D', 2], ['G', 5]] },
+      { t: 'texto', html: '<p><b>Transpor uma música:</b> com o capo, <b>todos os acordes sobem a mesma quantidade</b>. Veja um louvor em Sol com capo na casa 2:</p>' },
+      { t: 'capoprog', campo: 'G', graus: [0, 4, 5, 3], casa: 2 },
+      { t: 'texto', html: '<p>Você toca os desenhos de <b>Sol maior</b>, e a música soa em <b>Lá maior</b>. Essa é a <b>tonalidade resultante</b>.</p><p><b>Caminho inverso:</b> a música está em Lá e você quer usar os desenhos de Sol? Conte as casas de G até A: G → G♯ → A = <b>capo na casa 2</b>.</p>' },
+      { t: 'dica', html: 'Para cantar mais alto, suba o capo; para cantar mais baixo, desça o capo (ou tire). Teste com a voz antes de decidir.' },
+      { t: 'link', rota: '#/capo', titulo: 'Abrir o simulador de capotraste' },
+    ],
+    exercicios: [
+      { p: 'Desenhos de G – D – Em – C com capo na casa 2 soam…', opcoes: ['A – E – F♯m – D', 'A – D – Em – C', 'G♯ – D♯ – Fm – C♯'], certa: 0, explica: 'Cada acorde sobe dois semitons.' },
+      { p: 'A música está em D e você quer usar desenhos de C. Capo em qual casa?', opcoes: ['Casa 1', 'Casa 2', 'Casa 3'], certa: 1, explica: 'C → C♯ → D: casa 2.' },
+      { p: 'Desenho de G com capo na casa 5 soa…', opcoes: ['B', 'C', 'D'], certa: 1, explica: 'G → G♯ → A → A♯ → B → C.' },
+    ],
+  },
 ];
 
 /*
@@ -280,4 +345,7 @@ const MODULOS = [
   { id: 'campo', titulo: 'Campo harmônico', desc: 'Os sete graus e as progressões dos louvores.',
     aulas: ['campo', 'progressoes'],
     treino: { rota: '#/treino/grau', titulo: 'Treino: qual é o grau?' } },
+  { id: 'capo', titulo: 'Capotraste e Transposição', desc: 'Acorde tocado × acorde soado, com simulador.',
+    aulas: ['capo-o-que', 'capo-como', 'capo-pratica'],
+    treino: { rota: '#/treino/capo', titulo: 'Treino: qual acorde soa com o capo?' } },
 ];

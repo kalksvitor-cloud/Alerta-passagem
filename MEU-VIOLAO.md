@@ -38,9 +38,10 @@ Para corrigir algo, edite `public/violao/dados.js` (formato explicado no topo do
 | **Acorde** | Diagrama grande, **Como montar** (passo a passo), notas do acorde, corda por corda, outra forma na apostila, **Compare** maior × menor e em quais campos aparece. |
 | **Campos** | Os 7 tons, com escala, os sete graus (desenhos da apostila), funções e progressões dos louvores. |
 | **Braço** | Braço na vertical, notas com cor fixa, ♯/♭ e o desafio "que nota é esta?". |
-| **Estudar** | 8 aulas em **3 módulos**: Fundamentos, Acordes e Campo harmônico. Cada aula termina com **Pratique agora**. |
+| **Estudar** | 11 aulas em **4 módulos**: Fundamentos, Acordes, Campo harmônico e Capotraste e Transposição. Cada aula termina com **Pratique agora**. |
 | **Treino** | Memorização em 3 modos (ver abaixo). Acesso pelo Início ou por Estudar. |
 | **Anotações** | Ícone de lápis no topo: dúvidas e observações, com exportação em .txt. |
+| **Capotraste** | Simulador: escolha o desenho e a casa do capo (1 a 11) e veja o acorde que soa, a tonalidade resultante e o braço com o capo. Acesso pelo Início, pelas aulas e pela tela de cada acorde. |
 | **Metrônomo** | Metrônomo e treino de troca de acordes. Acesso pelo Início, pelo Treino e pelo ícone ao lado de cada progressão nos Campos. |
 
 ### Como montar
@@ -79,6 +80,20 @@ nas progressões prontas e nos atalhos dos Campos, cada acorde usa o desenho da 
 O metrônomo para ao sair da tela. No iPhone com iOS 17 ou mais novo ele toca mesmo com a chave do
 silencioso ligada; em versões anteriores, desligue o modo silencioso para ouvir.
 
+### Capotraste e Transposição (módulo 4)
+- **3 aulas:** *O que é o capotraste* (para que serve, como colocar, casa = semitom, com desenho
+  do braço), *Desenho × som* (acorde **tocado** = forma dos dedos; acorde **soado** = som real, com
+  exemplos visuais C→D e Em→F♯m) e *Capotraste na prática* (exemplos C+2=D, G+2=A, E+1=F, Am+3=Cm…,
+  uma progressão transposta e o caminho inverso).
+- **Simulador** (`#/capo`): desenho da apostila + casa do capo → acorde que soa, explicação passo a
+  passo ("Conte 2 casas: C → C♯ → D"), o braço com o capo e o desenho a partir dele, ouvir sem e com
+  capo, tonalidade resultante e a tabela casa por casa.
+- **Treino:** "Qual acorde soa com o capo?" e "Em que casa vai o capo?", com resultados salvos.
+- Maior continua maior, menor continua menor e diminuto continua diminuto. Os nomes seguem a
+  grafia usual de cada tipo (ex.: D♭, C♯m, F♯°) e mostram a equivalente (C♯, D♭m…).
+- Os desenhos continuam os da apostila; o capo só muda o som. Conferido para os 27 acordes em
+  todas as 11 casas (fundamental, tipo e as notas reais da forma).
+
 ### Tela acesa
 O botão ☀ no topo mantém a tela do celular acesa enquanto o app estiver aberto, para consultar os
 acordes com o violão no colo. A escolha fica salva. Funciona no iPhone com iOS 16.4 ou mais novo e
@@ -116,4 +131,5 @@ Também são testados: dados mantidos após fechar e reabrir o navegador, uso se
 exportar/importar backup (inclusive arquivos inválidos, cancelamento e desfazer) e o aviso de
 armazenamento permanente aceito/recusado. No metrônomo: limites de BPM, precisão do tempo,
 compasso, pausar/reiniciar, volume, troca de acordes, parada ao sair da tela e uso offline.
+No capotraste: as 297 combinações (acorde × casa), simulador, aulas, exemplos, treino e uso offline.
 Também é conferido que cada formação da apostila produz exatamente as notas do acorde.
