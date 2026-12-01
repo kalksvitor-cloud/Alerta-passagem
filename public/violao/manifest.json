@@ -1,0 +1,13 @@
+{
+  "name": "Meu Violão",
+  "short_name": "Meu Violão",
+  "description": "Caderno digital de estudos de violão",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f5fb",
+  "theme_color": "#f6f5fb",
+  "lang": "pt-BR",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
