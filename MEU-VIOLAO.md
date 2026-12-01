@@ -14,7 +14,7 @@ sem login, sem servidor, sem dependências. Progresso e anotações ficam salvos
 | `dados.js` | **Conteúdo**: acordes, campos harmônicos, aulas e módulos. É aqui que se confere com a apostila. |
 | `app.js` | Telas e funcionamento |
 | `estilo.css` | Visual |
-| `sw.js`, `manifest.json`, `icone.svg` | Instalar como app e funcionar sem internet |
+| `sw.js`, `manifest.json`, `icone.svg`, `icone-180/192/512.png` | Instalar como app (ícone PNG do iPhone) e funcionar sem internet |
 
 ## Acordes
 
@@ -63,8 +63,35 @@ O botão ☀ no topo mantém a tela do celular acesa enquanto o app estiver aber
 acordes com o violão no colo. A escolha fica salva. Funciona no iPhone com iOS 16.4 ou mais novo e
 nos navegadores atuais. Em aparelhos sem suporte o botão não aparece.
 
+### Seus dados: backup e armazenamento permanente
+Fica em **Anotações → Seus dados**.
+- **Exportar backup** gera um arquivo `meu-violao-backup-AAAA-MM-DD.json` com tudo: anotações,
+  progresso das aulas, resultados do treino e preferências. No iPhone abre a folha de compartilhar
+  (salve em Arquivos/iCloud Drive ou mande por e-mail); no computador, baixa o arquivo.
+- **Importar backup** valida o arquivo inteiro antes de mexer em qualquer coisa. Arquivo que não é
+  JSON, de outro app, de versão mais nova ou com qualquer anotação/resultado danificado é recusado
+  e **nada é alterado**. Links de dentro do arquivo só são aceitos se forem links internos do app.
+- Antes de substituir, o app mostra o que tem no backup e no aparelho e pede confirmação.
+  Os dados atuais ficam guardados e o botão **Desfazer a importação** volta para eles.
+- **Armazenamento permanente:** o app pede ao navegador, uma vez, para não apagar os dados
+  automaticamente. O status (ativado / não garantido / não disponível) aparece no mesmo cartão,
+  com o botão **Pedir** para tentar de novo.
+
+Os dados continuam só no aparelho. Limpar os dados do Safari ou remover o app da tela de início
+apaga tudo: por isso o backup. O app da tela de início e o Safari guardam dados separados.
+
+## Publicação
+O app é servido pelo mesmo projeto da Vercel do Voo Barato, na pasta `public/violao/`.
+Depois que o branch for juntado ao `main`, ele fica em `https://<seu-site>/violao/`
+(o endereço `/violao` sem barra redireciona sozinho). Nenhum arquivo do Voo Barato foi alterado.
+
+**No iPhone:** abra o endereço no Safari → Compartilhar → **Adicionar à Tela de Início**.
+
 ## Testes
 A cada mudança, o app é testado no navegador simulando iPhone 13, iPhone SE e computador:
 todas as telas sem rolagem horizontal e sem erros, atalhos, Como montar, módulos, tela acesa, os três
 modos de treino (com resultados salvos após recarregar), anotações e os avisos de A♯ e Fdim.
+Também são testados: dados mantidos após fechar e reabrir o navegador, uso sem internet,
+exportar/importar backup (inclusive arquivos inválidos, cancelamento e desfazer) e o aviso de
+armazenamento permanente aceito/recusado.
 Também é conferido que cada formação da apostila produz exatamente as notas do acorde.

@@ -58,6 +58,7 @@
     alerta: 'M12 9v4M12 17h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
     notas: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
     baixar: 'M12 3v12M7 10l5 5 5-5M5 21h14',
+    subir: 'M12 15V3M7 8l5-5 5 5M5 21h14',
     treino: 'M12 2v4M12 18v4M2 12h4M18 12h4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
     tela: 'M12 3v1M12 20v1M4.2 4.2l.7.7M19.1 19.1l.7.7M3 12h1M20 12h1M4.2 19.8l.7-.7M19.1 4.9l.7-.7M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z',
   };
@@ -959,9 +960,11 @@
           </div>
         </article>`).join('') : `<div class="vazio">${ic('anotar')}<p>${todas.length ? 'Nada neste filtro.' : 'Anote aqui as dúvidas para levar à aula e as observações do professor.'}</p></div>`}
 
-      ${todas.length ? `<button class="btn contorno largo" data-exportar style="margin-top:8px">${ic('baixar')} Exportar anotações (.txt)</button>
-        <p class="suave pequeno centro" style="margin-top:8px">As anotações ficam salvas só neste aparelho.</p>` : ''}
+      ${todas.length ? `<button class="btn contorno largo" data-exportar style="margin-top:8px">${ic('baixar')} Exportar anotações (.txt)</button>` : ''}
+
+      ${cardSeusDados()}
     `;
+    ligarSeusDados();
 
     const txt = app.querySelector('#texto');
     txt.addEventListener('input', () => (form.texto = txt.value));
@@ -1023,6 +1026,205 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
 
+  // ================= Seus dados: backup e armazenamento persistente =================
+  const BACKUP_APP = 'meu-violao';
+  const BACKUP_VERSAO = 1;
+  const CHAVE_ANTES = CHAVE + '-antes-da-importacao';
+  const MODOS_TREINO = ['acorde', 'fundamental', 'grau'];
+
+  const resumoDados = (d) => ({
+    anotacoes: (d.anotacoes || []).length,
+    aulas: Object.keys(d.aulas || {}).length,
+    respostas: MODOS_TREINO.reduce((t, m) => t + ((d.treino && d.treino[m] && d.treino[m].total) || 0), 0),
+  });
+  const textoResumo = (r) => `${r.anotacoes} anotaç${r.anotacoes === 1 ? 'ão' : 'ões'}, ${r.aulas} aula${r.aulas === 1 ? '' : 's'} concluída${r.aulas === 1 ? '' : 's'}, ${r.respostas} resposta${r.respostas === 1 ? '' : 's'} no treino`;
+
+  function lerCopiaAntes() { try { return JSON.parse(localStorage.getItem(CHAVE_ANTES)); } catch (e) { return null; } }
+
+  function cardSeusDados() {
+    const antes = lerCopiaAntes();
+    return `<h3 class="secao">Seus dados</h3>
+      <div class="card dados-card">
+        <p>Anotações, progresso das aulas e resultados do treino ficam salvos <b>só neste aparelho</b>. Faça um backup de vez em quando e guarde o arquivo (Arquivos, iCloud Drive, e-mail).</p>
+        <p class="suave pequeno">Último backup: <b>${estado.ultimoBackup ? new Date(estado.ultimoBackup).toLocaleDateString('pt-BR') : 'nunca'}</b> · Agora: ${textoResumo(resumoDados(estado))}.</p>
+        <div class="botoes">
+          <button class="btn" data-backup-exportar>${ic('baixar')} Exportar backup</button>
+          <label class="btn contorno" for="arquivo-backup">${ic('subir')} Importar backup</label>
+          <input type="file" id="arquivo-backup" accept=".json,application/json" hidden>
+        </div>
+        <div id="msg-backup" class="msg-backup" hidden></div>
+        ${antes ? `<button class="btn mini contorno largo" data-desfazer style="margin-top:10px">Desfazer a importação de ${new Date(antes.guardadoEm).toLocaleDateString('pt-BR')}</button>` : ''}
+        <div class="armazenamento">
+          <div><b>Armazenamento permanente</b><span id="status-armaz">Verificando…</span></div>
+          <button class="btn mini claro" data-persistir hidden>Pedir</button>
+        </div>
+      </div>`;
+  }
+
+  function ligarSeusDados() {
+    app.querySelector('[data-backup-exportar]').addEventListener('click', exportarBackup);
+    app.querySelector('#arquivo-backup').addEventListener('change', (e) => {
+      const arq = e.target.files[0];
+      e.target.value = '';
+      if (arq) importarBackup(arq);
+    });
+    const desf = app.querySelector('[data-desfazer]');
+    if (desf) desf.addEventListener('click', desfazerImportacao);
+    app.querySelector('[data-persistir]').addEventListener('click', () => pedirPersistencia(true));
+    mostrarStatusArmazenamento();
+  }
+
+  function mensagemBackup(texto, tipo) {
+    const m = app.querySelector('#msg-backup');
+    if (!m) return toast(texto);
+    m.hidden = false;
+    m.className = 'msg-backup ' + (tipo || '');
+    m.textContent = texto;
+  }
+
+  async function salvarArquivo(nome, conteudo, tipo) {
+    const blob = new Blob([conteudo], { type: tipo });
+    // No celular, a folha de compartilhar permite salvar em Arquivos/iCloud; no computador, baixa direto.
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare) {
+      const arquivo = new File([blob], nome, { type: tipo });
+      if (navigator.canShare({ files: [arquivo] })) {
+        try { await navigator.share({ files: [arquivo], title: 'Backup do Meu Violão' }); return true; }
+        catch (e) { if (e.name === 'AbortError') return false; }
+      }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = nome;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    return true;
+  }
+
+  async function exportarBackup() {
+    const agora = new Date();
+    const pacote = { app: BACKUP_APP, versao: BACKUP_VERSAO, exportadoEm: agora.toISOString(), dados: JSON.parse(JSON.stringify(estado)) };
+    const nome = `meu-violao-backup-${agora.toISOString().slice(0, 10)}.json`;
+    const ok = await salvarArquivo(nome, JSON.stringify(pacote, null, 2), 'application/json');
+    if (!ok) return;
+    estado.ultimoBackup = agora.getTime();
+    salvar();
+    desenharAnotacoes();
+    mensagemBackup(`Backup criado: ${nome}. Guarde este arquivo em um lugar seguro.`, 'ok');
+  }
+
+  // Valida o arquivo inteiro e devolve dados limpos. Nada é gravado aqui.
+  function validarBackup(texto) {
+    const falha = (erro) => ({ ok: false, erro });
+    let obj;
+    try { obj = JSON.parse(texto); } catch (e) { return falha('O arquivo não é um backup válido (não é JSON).'); }
+    const ehObjeto = (v) => v && typeof v === 'object' && !Array.isArray(v);
+    const num = (v) => typeof v === 'number' && isFinite(v) && v >= 0;
+    if (!ehObjeto(obj) || obj.app !== BACKUP_APP) return falha('Este arquivo não é um backup do Meu Violão.');
+    if (typeof obj.versao !== 'number' || obj.versao > BACKUP_VERSAO) return falha('Este backup foi feito por uma versão mais nova do app.');
+    const d = obj.dados;
+    if (!ehObjeto(d)) return falha('O backup está incompleto: faltam os dados.');
+
+    const limpo = { recentes: [], aulas: {}, anotacoes: [] };
+    if (d.anotacoes !== undefined && !Array.isArray(d.anotacoes)) return falha('As anotações do backup estão em formato inválido.');
+    for (const [k, n] of (d.anotacoes || []).entries()) {
+      if (!ehObjeto(n) || typeof n.texto !== 'string' || !n.texto.trim() || n.texto.length > 20000 || !['duvida', 'obs'].includes(n.tipo) || !num(n.criada)) {
+        return falha(`A anotação nº ${k + 1} do backup está danificada. Nada foi importado.`);
+      }
+      limpo.anotacoes.push({
+        id: typeof n.id === 'string' && n.id ? n.id.slice(0, 40) : Date.now().toString(36) + k,
+        tipo: n.tipo, texto: n.texto,
+        assunto: typeof n.assunto === 'string' ? n.assunto.slice(0, 200) : '',
+        link: typeof n.link === 'string' && /^#\/[\w\-/%?=&.]*$/.test(n.link) ? n.link : '',
+        criada: n.criada, resolvida: n.resolvida === true,
+      });
+    }
+    if (d.aulas !== undefined && !ehObjeto(d.aulas)) return falha('O progresso das aulas do backup está em formato inválido.');
+    Object.keys(d.aulas || {}).forEach((id) => { if (d.aulas[id] === true && AULAS.some((a) => a.id === id)) limpo.aulas[id] = true; });
+    if (Array.isArray(d.recentes)) {
+      limpo.recentes = d.recentes.filter((r) => ehObjeto(r) && ['acorde', 'campo', 'aula'].includes(r.tipo) && typeof r.id === 'string' && typeof r.titulo === 'string'
+        && typeof r.rota === 'string' && /^#\/[\w\-/%?=&.]*$/.test(r.rota) && num(r.quando)).slice(0, 8);
+    }
+    if (d.treino !== undefined) {
+      if (!ehObjeto(d.treino)) return falha('Os resultados do treino do backup estão em formato inválido.');
+      const t = {};
+      for (const m of MODOS_TREINO) {
+        const st = d.treino[m];
+        if (st === undefined) continue;
+        if (!ehObjeto(st) || !['acertos', 'total', 'seq', 'melhor'].every((c) => num(st[c])) || st.acertos > st.total || !ehObjeto(st.itens || {})) {
+          return falha('Os resultados do treino do backup estão danificados. Nada foi importado.');
+        }
+        const itens = {};
+        Object.entries(st.itens || {}).forEach(([k, v]) => { if (ehObjeto(v) && num(v.c) && num(v.e)) itens[String(k).slice(0, 40)] = { c: v.c, e: v.e }; });
+        t[m] = { acertos: st.acertos, total: st.total, seq: st.seq, melhor: st.melhor, itens };
+      }
+      t.escopo = ['naturais', 'todos'].includes(d.treino.escopo) ? d.treino.escopo : 'naturais';
+      t.tom = d.treino.tom === 'todos' || CAMPOS.some((c) => c.id === d.treino.tom) ? d.treino.tom : 'todos';
+      limpo.treino = t;
+    }
+    if (CAMPOS.some((c) => c.id === d.ultimoCampo)) limpo.ultimoCampo = d.ultimoCampo;
+    if (typeof d.telaAcesa === 'boolean') limpo.telaAcesa = d.telaAcesa;
+    if (num(d.ultimoBackup)) limpo.ultimoBackup = d.ultimoBackup;
+    return { ok: true, dados: limpo, exportadoEm: Date.parse(obj.exportadoEm) || null };
+  }
+
+  function importarBackup(arquivo) {
+    if (arquivo.size > 5 * 1024 * 1024) return mensagemBackup('Arquivo grande demais para ser um backup do Meu Violão. Nada foi alterado.', 'erro');
+    const leitor = new FileReader();
+    leitor.onerror = () => mensagemBackup('Não foi possível ler o arquivo. Nada foi alterado.', 'erro');
+    leitor.onload = () => {
+      const v = validarBackup(String(leitor.result));
+      if (!v.ok) return mensagemBackup(v.erro + ' Seus dados atuais continuam iguais.', 'erro');
+      const quando = v.exportadoEm ? new Date(v.exportadoEm).toLocaleString('pt-BR') : 'data desconhecida';
+      const ok = confirm(`Importar o backup de ${quando}?\n\nNo backup: ${textoResumo(resumoDados(v.dados))}.\nNo aparelho agora: ${textoResumo(resumoDados(estado))}.\n\nOs dados atuais serão SUBSTITUÍDOS pelos do backup. Uma cópia dos dados atuais fica guardada e você pode desfazer depois.`);
+      if (!ok) return mensagemBackup('Importação cancelada. Nada foi alterado.', '');
+      const atual = localStorage.getItem(CHAVE) || JSON.stringify(estado);
+      try {
+        localStorage.setItem(CHAVE_ANTES, JSON.stringify({ guardadoEm: Date.now(), dados: JSON.parse(atual) }));
+        localStorage.setItem(CHAVE, JSON.stringify(v.dados));
+      } catch (e) {
+        try { localStorage.setItem(CHAVE, atual); } catch (e2) { /* mantém o que havia */ }
+        return mensagemBackup('Não houve espaço para importar. Seus dados atuais continuam iguais.', 'erro');
+      }
+      sessionStorage.setItem('meu-violao-aviso', 'Backup importado com sucesso');
+      location.hash = '#/anotacoes';
+      location.reload();
+    };
+    leitor.readAsText(arquivo);
+  }
+
+  function desfazerImportacao() {
+    const antes = lerCopiaAntes();
+    if (!antes || !antes.dados) return;
+    if (!confirm('Voltar aos dados que existiam antes da última importação? Os dados atuais serão substituídos.')) return;
+    localStorage.setItem(CHAVE, JSON.stringify(antes.dados));
+    localStorage.removeItem(CHAVE_ANTES);
+    sessionStorage.setItem('meu-violao-aviso', 'Importação desfeita');
+    location.reload();
+  }
+
+  const temPersist = () => !!(navigator.storage && navigator.storage.persist && navigator.storage.persisted);
+  async function mostrarStatusArmazenamento() {
+    const el = app.querySelector('#status-armaz'), bt = app.querySelector('[data-persistir]');
+    if (!el) return;
+    if (!temPersist()) { el.innerHTML = '<i class="st cinza"></i>Este navegador não oferece essa opção. Faça backups.'; return; }
+    const ativo = await navigator.storage.persisted();
+    el.innerHTML = ativo
+      ? '<i class="st verde"></i>Ativado: o navegador não apaga seus dados sozinho.'
+      : '<i class="st laranja"></i>Não garantido: o navegador pode apagar os dados se faltar espaço.';
+    bt.hidden = ativo;
+  }
+  async function pedirPersistencia(avisar) {
+    if (!temPersist()) { if (avisar) toast('Este navegador não oferece armazenamento permanente'); return; }
+    if (await navigator.storage.persisted()) { if (avisar) toast('O armazenamento permanente já está ativado'); return mostrarStatusArmazenamento(); }
+    let aceito = false;
+    try { aceito = await navigator.storage.persist(); } catch (e) { aceito = false; }
+    estado.persistPedidoEm = Date.now();
+    salvar();
+    if (avisar) toast(aceito ? 'Pedido aceito: seus dados ficam protegidos de limpeza automática' : 'Pedido recusado pelo navegador. Seus dados continuam salvos; faça backups');
+    mostrarStatusArmazenamento();
+  }
+
   // ================= Tela acesa (Wake Lock do navegador) =================
   const telaEl = document.getElementById('btn-tela');
   let travaTela = null;
@@ -1058,6 +1260,10 @@
 
   // ================= Início =================
   render(false);
+  const aviso = sessionStorage.getItem('meu-violao-aviso');
+  if (aviso) { sessionStorage.removeItem('meu-violao-aviso'); toast(aviso); }
+  // Pede armazenamento permanente uma vez, em silêncio; o resultado aparece em Anotações > Seus dados.
+  if (temPersist() && !estado.persistPedidoEm) setTimeout(() => pedirPersistencia(false), 1500);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }

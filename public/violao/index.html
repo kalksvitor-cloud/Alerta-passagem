@@ -10,9 +10,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Meu Violão">
+<script>
+  // /violao (sem barra) quebraria os caminhos relativos: redireciona para /violao/
+  if (/\/violao$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);
+</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icone.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="icone-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icone-192.png">
 <link rel="stylesheet" href="estilo.css">
 </head>
 <body>

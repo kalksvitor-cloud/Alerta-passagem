@@ -510,3 +510,17 @@ textarea:focus, .campo-texto:focus { border-color: var(--roxo); background: #fff
 .chips-tons button { min-height: 44px; border-radius: 12px; border: 1.5px solid var(--borda); background: var(--card); font-weight: 750; font-size: 14px; padding: 0; }
 .chips-tons button:first-child { font-size: 12px; }
 .chips-tons button.ativo { background: var(--roxo); border-color: var(--roxo); color: #fff; }
+
+/* ---------- Seus dados ---------- */
+.dados-card p { font-size: 15.5px; }
+.dados-card .botoes { margin-top: 12px; }
+.dados-card label.btn { cursor: pointer; }
+.msg-backup { margin-top: 12px; border-radius: 12px; padding: 10px 12px; font-size: 14.5px; background: var(--fundo); color: var(--texto); }
+.msg-backup.ok { background: var(--verde-claro); color: #0b5e42; }
+.msg-backup.erro { background: #fdecee; color: #8f2330; }
+.armazenamento { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--borda); }
+.armazenamento > div { flex: 1; min-width: 0; }
+.armazenamento b { display: block; font-size: 15px; }
+.armazenamento span { font-size: 13.5px; color: var(--suave); }
+.st { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.st.verde { background: var(--verde); } .st.laranja { background: var(--laranja); } .st.cinza { background: #b9b6cc; }
