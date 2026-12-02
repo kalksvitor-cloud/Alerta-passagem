@@ -1,0 +1,33 @@
+# CAIRO AI TRADER — Web Dashboard
+# Coloque um proxy TLS (Caddy, Nginx, Cloudflare Tunnel) na frente da porta 3000 em produção.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: cairo
+      POSTGRES_USER: cairo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U cairo"], interval: 5s, retries: 10 }
+
+  api:
+    build: { context: ., dockerfile: api/Dockerfile }
+    restart: unless-stopped
+    depends_on: { db: { condition: service_healthy } }
+    environment:
+      DATABASE_URL: postgresql://cairo:${POSTGRES_PASSWORD}@db:5432/cairo
+      CAIRO_TZ: ${CAIRO_TZ:-America/Sao_Paulo}
+      COOKIE_SECURE: ${COOKIE_SECURE:-1}
+    ports: ["127.0.0.1:8000:8000"]   # /ingest e /executor expostos via proxy TLS
+
+  web:
+    build: { context: web }
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      CAIRO_API_URL: http://api:8000
+    ports: ["127.0.0.1:3000:3000"]
+
+volumes:
+  pgdata:

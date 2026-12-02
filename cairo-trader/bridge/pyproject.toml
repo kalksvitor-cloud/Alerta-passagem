@@ -1,0 +1,9 @@
+[project]
+name = "cairo-bridge"
+version = "1.0.0"
+description = "Ponte entre o executor MT5 do CAIRO AI TRADER e o Web Dashboard (stdlib pura)"
+requires-python = ">=3.9"
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"

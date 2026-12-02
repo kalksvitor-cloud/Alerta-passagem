@@ -6,7 +6,7 @@ import io
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Body, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
@@ -351,6 +351,11 @@ def pull_commands(acc=Depends(executor_account)):
             (acc["id"],),
         ).fetchall()
     return {"commands": sorted(rows, key=lambda r: r["id"])}
+
+
+@executor.get("/executor/whoami")
+def whoami(acc=Depends(executor_account)):
+    return {"account_id": acc["id"], "environment": acc["environment"]}
 
 
 @executor.get("/health")
