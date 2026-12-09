@@ -1,26 +1,58 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-navy: #101e33;
+  --color-navy-700: #1b2c47;
+  --color-navy-600: #2a3c5a;
+  --color-primary: #2563eb;
+  --color-primary-600: #1d4ed8;
+  --color-primary-50: #eff4ff;
+  --color-primary-100: #dbe6fe;
+  --color-canvas: #f6f8fb;
+  --color-line: #e5e9f0;
+  --color-line-strong: #d3d9e3;
+  --color-ink: #101e33;
+  --color-ink-2: #44516a;
+  --color-ink-3: #6b778c;
+  --color-ok: #0f8a5f;
+  --color-ok-50: #e7f6ef;
+  --color-warn: #b25e09;
+  --color-warn-50: #fdf3e4;
+  --color-bad: #c2362f;
+  --color-bad-50: #fdecea;
+  --color-info-50: #eef2f7;
+  --radius-card: 10px;
+  --shadow-card: 0 1px 2px rgb(16 30 51 / 0.04), 0 1px 1px rgb(16 30 51 / 0.03);
+  --shadow-panel: -12px 0 32px rgb(16 30 51 / 0.12);
+  --animate-slide-in: slide-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-fade-in: fade-in 160ms ease-out;
+  --animate-pop: pop 160ms ease-out;
+  @keyframes slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes pop { from { transform: scale(0.98); opacity: 0; } to { transform: none; opacity: 1; } }
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+html, body { background: var(--color-canvas); color: var(--color-ink); }
+body { font-family: var(--font-sans); font-feature-settings: "cv11", "ss01", "tnum"; -webkit-font-smoothing: antialiased; }
+.num { font-variant-numeric: tabular-nums; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@utility card { @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)]; }
+@utility btn { @apply inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3.5 text-[13px] font-medium transition-colors duration-150 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary whitespace-nowrap; }
+@utility btn-primary { @apply btn bg-primary text-white hover:bg-primary-600; }
+@utility btn-secondary { @apply btn border border-line-strong bg-white text-ink hover:bg-canvas; }
+@utility btn-ghost { @apply btn text-ink-2 hover:bg-canvas hover:text-ink; }
+@utility btn-danger { @apply btn border border-bad/30 bg-white text-bad hover:bg-bad-50; }
+@utility btn-sm { @apply h-8 px-2.5 text-[12.5px]; }
+@utility input { @apply h-9 w-full rounded-lg border border-line-strong bg-white px-3 text-[13.5px] text-ink placeholder:text-ink-3 transition-colors focus:border-primary focus:outline-none focus:ring-3 focus:ring-primary/15 disabled:bg-canvas; }
+@utility label { @apply mb-1.5 block text-[12.5px] font-medium text-ink-2; }
+@utility dtable {
+  @apply w-full border-collapse text-[13px];
+  & th { @apply h-9 border-b border-line bg-[#fafbfd] px-3 text-left text-[11.5px] font-medium uppercase tracking-[0.04em] text-ink-3 whitespace-nowrap; }
+  & td { @apply h-11 border-b border-line px-3 text-ink; }
+  & tbody tr { @apply transition-colors; }
+  & tbody tr.clickable { @apply cursor-pointer hover:bg-primary-50/50; }
 }
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+@utility badge { @apply inline-flex h-[22px] items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium whitespace-nowrap; }
+@utility kicker { @apply text-[11.5px] font-medium uppercase tracking-[0.06em] text-ink-3; }

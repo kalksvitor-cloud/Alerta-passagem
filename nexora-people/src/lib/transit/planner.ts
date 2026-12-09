@@ -53,8 +53,8 @@ function query(net: Network, a: Point, b: Point, t: number, rounds: number, card
 function compliantModes(p: VtPolicy): { rounds: number; cards?: CardType[] }[] {
   if (p.allowMixedCards) return [{ rounds: Math.max(p.maxBhbusPerDirection, p.maxOtimoPerDirection) }];
   return [
-    { rounds: p.maxBhbusPerDirection, cards: ["BHBUS"] },
-    { rounds: p.maxOtimoPerDirection, cards: ["OTIMO"] },
+    { rounds: p.maxBhbusPerDirection, cards: ["BHBUS"] as CardType[] },
+    { rounds: p.maxOtimoPerDirection, cards: ["OTIMO"] as CardType[] },
   ].filter((m) => m.rounds > 0);
 }
 

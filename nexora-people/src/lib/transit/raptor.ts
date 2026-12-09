@@ -4,7 +4,7 @@ export interface WalkLeg { kind: "walk"; fromName: string; toName: string; meter
 export interface RideLeg {
   kind: "ride"; route: string; routeLong: string; headsign: string; agency: string; card: CardType; fareCents: number | null; feedId: string; color: string;
   fromStop: string; fromName: string; toStop: string; toName: string; dep: number; arr: number; stopsCount: number;
-  fromLat: number; fromLon: number; toLat: number; toLon: number;
+  fromLat: number; fromLon: number; toLat: number; toLon: number; path: [number, number][];
 }
 export type Leg = WalkLeg | RideLeg;
 export interface Journey { dep: number; arr: number; legs: Leg[]; boardings: number; walkMeters: number }
@@ -162,6 +162,7 @@ function reconstruct(
       fromStop: net.stopId[fs], fromName: net.stopName[fs], toStop: net.stopId[s], toName: net.stopName[s],
       dep: p.times[l.trip! * L + l.bi!], arr: p.times[l.trip! * L + l.ai!], stopsCount: l.ai! - l.bi!,
       fromLat: net.lat[fs], fromLon: net.lon[fs], toLat: net.lat[s], toLon: net.lon[s],
+      path: Array.from(p.stops.subarray(l.bi!, l.ai! + 1), (x) => [Math.round(net.lat[x] * 1e5) / 1e5, Math.round(net.lon[x] * 1e5) / 1e5] as [number, number]),
     });
     s = fs;
     r = l.fromRound!;
