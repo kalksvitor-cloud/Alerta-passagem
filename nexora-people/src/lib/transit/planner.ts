@@ -1,4 +1,4 @@
-import { CardType, DayType, Network, walkMeters } from "./network";
+import { CardType, DayType, Network, nearbyStops, walkMeters } from "./network";
 import { Journey, Point, raptor, walkOnly } from "./raptor";
 import { checkDirection, DEFAULT_INTEGRATION, DEFAULT_POLICY, fareForJourney, FareResult, IntegrationRule, PolicyCheck, VtPolicy } from "./policy";
 
@@ -97,10 +97,15 @@ function direction(
     const check = checkDirection(alt, p);
     return { status: "incompatible", journey: null, check, fare: null, bestOutsidePolicy: { journey: alt, check } };
   }
+  const noStopsA = nearbyStops(net, a.lat, a.lon, p.maxAccessWalkM).length === 0;
+  const noStopsB = nearbyStops(net, b.lat, b.lon, p.maxAccessWalkM).length === 0;
+  const reason = noStopsA || noStopsB
+    ? `Nenhuma parada das linhas importadas a até ${p.maxAccessWalkM} m ${noStopsA ? "da origem" : "do destino"} — possível área atendida só por linhas metropolitanas (ÓTIMO), sem dados oficiais abertos. Revisão manual`
+    : "Nenhum trajeto encontrado nos dados oficiais para este horário — requer revisão manual";
   return {
     status: "no_route",
     journey: null,
-    check: { ok: false, reason: "Nenhum trajeto encontrado nos dados oficiais para este horário — requer revisão manual" },
+    check: { ok: false, reason },
     fare: null,
     bestOutsidePolicy: null,
   };

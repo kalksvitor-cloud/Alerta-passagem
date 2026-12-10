@@ -6,7 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "vitest run",
+    "test:e2e": "playwright test --trace off",
+    "typecheck": "tsc --noEmit",
+    "transit:update": "bash scripts/transit.sh update",
+    "transit:import": "bash scripts/transit.sh import",
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "backup": "bash scripts/backup.sh"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
