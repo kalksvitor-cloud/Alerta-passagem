@@ -32,7 +32,7 @@ export function VtClient({ month, rows, totals, canOperate, settings }: { month:
           {canOperate && <button className="btn-secondary" disabled={pending} onClick={async () => { const r = await run(() => recomputeAllAction()); if (r) router.refresh(); }}>{pending ? <Spinner /> : <RefreshCw className="size-4" />}Recalcular todos</button>}
           <a className="btn-primary" href={`/api/export/vt?mes=${month}`}><Download className="size-4" />Exportar Excel</a>
         </>} />
-      <div className="card mb-5 grid grid-cols-2 divide-line max-md:divide-y md:grid-cols-4 md:divide-x">
+      <div className="card mb-5 grid grid-cols-2 divide-line md:grid-cols-4 md:divide-x max-md:[&>*:nth-child(-n+2)]:border-b max-md:[&>*:nth-child(odd)]:border-r [&>*]:border-line">
         <Kpi label="Créditos BHBus" value={brl(totals.bhbusCents)} hint={settings.sundayFreeBhbus ? "domingos gratuitos descontados" : undefined} />
         <Kpi label="Créditos ÓTIMO" value={brl(totals.otimoCents)} />
         <Kpi label="Total geral" value={brl(totals.totalCents)} tone="primary" hint={`${rows.length} funcionários ativos`} />

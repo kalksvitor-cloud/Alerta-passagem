@@ -39,7 +39,6 @@ export function raptor(net: Network, from: Point, to: Point, depSec: number, opt
 
   const access = nearbyStops(net, from.lat, from.lon, opt.maxAccessWalkM);
   const egress = nearbyStops(net, to.lat, to.lon, opt.maxAccessWalkM);
-  const egressMap = new Map(egress.map((e) => [e.stop, e]));
   let marked = new Set<number>();
   for (const a of access) {
     const t = depSec + a.sec;
@@ -124,7 +123,7 @@ export function raptor(net: Network, from: Point, to: Point, depSec: number, opt
       if (t < INF && t + e.sec < bestArr) { bestArr = t + e.sec; bestE = e; }
     }
     if (!bestE) { results.push(null); continue; }
-    results.push(reconstruct(net, lab, tau, k, bestE, from, to, depSec, egressMap));
+    results.push(reconstruct(net, lab, tau, k, bestE, from, to, depSec));
   }
   return results;
 }
@@ -132,7 +131,6 @@ export function raptor(net: Network, from: Point, to: Point, depSec: number, opt
 function reconstruct(
   net: Network, lab: (Label | undefined)[][], tau: Int32Array[], k: number,
   e: { stop: number; sec: number; m: number }, from: Point, to: Point, depSec: number,
-  _egress: Map<number, unknown>,
 ): Journey | null {
   const legs: Leg[] = [];
   let s = e.stop;

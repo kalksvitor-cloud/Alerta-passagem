@@ -49,7 +49,7 @@ export function BoardClient({ kpis, stations, canOperate }: { kpis: { stations: 
         </>} />
       {demo && <div className="mb-4"><Notice tone="warn" title="Ambiente com dados fictícios de demonstração">Postos, funcionários e candidatos marcados como DEMO não representam dados reais do cliente.</Notice></div>}
 
-      <div className="card mb-5 grid grid-cols-2 divide-line max-md:divide-y md:grid-cols-4 md:divide-x">
+      <div className="card mb-5 grid grid-cols-2 divide-line md:grid-cols-4 md:divide-x max-md:[&>*:nth-child(-n+2)]:border-b max-md:[&>*:nth-child(odd)]:border-r [&>*]:border-line">
         <Kpi label="Total de postos" value={kpis.stations} />
         <Kpi label="Funcionários ativos" value={kpis.employees} />
         <Kpi label="Vagas abertas" value={kpis.open} tone={kpis.open ? "warn" : undefined} hint={kpis.hiring ? `+${kpis.hiring} em contratação` : "nenhuma em contratação"} />
@@ -258,7 +258,7 @@ function OpenVacancyModal({ stationId, onClose, onDone }: { stationId: number; o
 }
 
 function AdmitModal({ vacancy, onClose, onDone }: { vacancy: Detail["vacancies"][number]; onClose: () => void; onDone: () => void }) {
-  const [f, setF] = useState({ name: "", phone: "", address: "", cep: "", scale: "6x1" as "6x1", hiredAt: new Date().toISOString().slice(0, 10) });
+  const [f, setF] = useState({ name: "", phone: "", address: "", cep: "", scale: "6x1" as "5x2" | "6x1" | "12x36" | "custom", hiredAt: new Date().toISOString().slice(0, 10) });
   const { run, pending } = useAction();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return (

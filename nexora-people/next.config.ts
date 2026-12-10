@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   serverExternalPackages: ["@electric-sql/pglite", "pg", "exceljs"],
   poweredByHeader: false,
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   async headers() {
     return [{
       source: "/(.*)",

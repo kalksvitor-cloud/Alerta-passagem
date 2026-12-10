@@ -1,4 +1,4 @@
-import type { Db, Queryable } from "../db";
+import type { Db } from "../db";
 import { loadNetwork } from "../transit/network";
 import { CommutePlan, planCommute } from "../transit/planner";
 import { admit, DomainError } from "./board";
