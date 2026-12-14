@@ -7,12 +7,14 @@
 - Todos os 24 postos de BH com localização exata têm parada BHBus a ≤ 214 m.
 - 8 postos (Itaúna, Betim, 2 de Contagem) não têm parada BHBus a 1 km: VT fica em revisão manual até haver regra/dados para transporte desses municípios.
 
-**Testes:** 29 unitários/integração (vitest) + 3 E2E (Playwright) passando. Lint ok.
+**Regra de lotação (14/12):** o sistema indica sempre o posto mais perto da casa, em qualquer cidade — no cadastro de funcionário (sugestão automática com o ônibus até os 3 mais perto) e na Contratação inteligente (ordem e recomendação por proximidade).
+
+**Testes:** 30 unitários/integração (vitest) + 3 E2E (Playwright) passando. Lint ok.
 
 **Bloqueios / dependem do cliente:**
 1. Funcionários reais: cadastrados pelo RH no formulário (ou planilha).
 2. Confirmar política VT e regras de integração (valor do complemento 2026; nº de integrações).
-3. Postos e funcionários fora de BH: qual cartão/regra vale em Itaúna, Betim, Contagem, Juatuba e Nova Lima (ônibus municipais locais e metropolitanos não têm GTFS oficial aberto).
+3. Fora de BH o posto mais perto é indicado normalmente; o VT só é calculado automaticamente quando o trajeto é a pé ou por BHBus. Ônibus municipais de Itaúna/Contagem/Betim e metropolitanos não têm dados oficiais abertos → VT em revisão manual (RH informa).
 4. Confirmar localização dos 15 postos aproximados/sem localização.
 5. 28 linhas municipais sem tarifa no GTFS → custo "pendente" quando usadas.
 6. Hospedagem (custo) e credenciais de produção.

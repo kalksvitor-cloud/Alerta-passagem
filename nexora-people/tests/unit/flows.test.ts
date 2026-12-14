@@ -84,6 +84,29 @@ describe("contratação inteligente", () => {
     expect(st.rows[0].status).toBe("manual_review");
   });
 
+  it("regra do posto mais perto de casa, em qualquer cidade (sem dados de ônibus: VT em revisão manual)", async () => {
+    const mk = (name: string, city: string, lat: number, lon: number) => upsertStation(db, null, { name, neighborhood: "Teste", address: "", city, cep: "", lat, lon, is_demo: true });
+    const bh = await mk("Posto BH Centro", "Belo Horizonte", -19.9191, -43.9386);
+    const itaLonge = await mk("Posto Itaúna Longe", "Itaúna", -20.11, -44.62);
+    const itaPerto = await mk("Posto Itaúna Perto", "Itaúna", -20.0755, -44.578);
+    for (const s of [bh, itaLonge, itaPerto]) await openVacancy(db, null, s, "Frentista", 360, 840);
+    const cand = (name: string, city: string, lat: number, lon: number) => createCandidate(db, null, { name, phone: "", address: "Rua Fictícia, 10", city, cep: "", role: "Frentista", shiftStart: 360, shiftEnd: 840, scale: "6x1", availability: "", approvedAt: "2026-12-01", isDemo: true, lat, lon });
+
+    const ita = await analyzeCandidate(db, null, await cand("Morador Itaúna", "Itaúna", -20.0720, -44.5750));
+    expect(ita.options.map((o) => o.stationName)).toEqual(["Posto Itaúna Perto", "Posto Itaúna Longe", "Posto BH Centro"]);
+    expect(ita.nearest?.stationId).toBe(itaPerto);
+    expect(ita.recommendation).toMatchObject({ stationId: itaPerto, kind: "vacancy", pendingVt: true });
+    const bhA = await analyzeCandidate(db, null, await cand("Morador BH", "Belo Horizonte", -19.925, -43.94));
+    expect(bhA.recommendation?.stationId).toBe(bh);
+
+    // trajeto pendente (sem dados oficiais) não exige exceção para encaminhar; o VT fica em revisão manual na admissão
+    const c = (await db.query<{ id: number }>("SELECT id FROM candidates WHERE name='Morador Itaúna'")).rows[0].id;
+    await referCandidate(db, null, c, ita.recommendation!.vacancyId!);
+    const e = await hireReferred(db, null, c);
+    const plan = await db.query<{ status: string; city: string }>("SELECT cp.status, e.city FROM commute_plans cp JOIN employees e ON e.id=cp.employee_id WHERE e.id=$1", [e]);
+    expect(plan.rows[0]).toEqual({ status: "manual_review", city: "Itaúna" });
+  });
+
   it("CEP inválido é recusado no cadastro", async () => {
     await expect(createCandidate(db, null, { name: "Cand Teste", phone: "", address: "Rua Teste 1", cep: "123", role: "Frentista", shiftStart: 360, shiftEnd: 840, scale: "6x1", availability: "", approvedAt: "2026-12-01" })).rejects.toThrow(/CEP/);
   });

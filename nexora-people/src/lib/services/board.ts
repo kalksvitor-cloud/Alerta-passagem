@@ -1,5 +1,5 @@
 import type { Db, Queryable } from "../db";
-import { loadNetwork } from "../transit/network";
+import { haversineM, loadNetwork } from "../transit/network";
 import { CommutePlan, planCommute } from "../transit/planner";
 import { audit, getIntegrationRules, getPolicy, getVtSettings } from "./settings";
 
@@ -90,6 +90,36 @@ export async function computePlanFor(q: Queryable, home: { lat: number | null; l
   if (!s || s.lat == null || s.lon == null || home.lat == null || home.lon == null || !net) return null;
   const [policy, rules] = await Promise.all([getPolicy(q), getIntegrationRules(q)]);
   return planCommute(net, { lat: home.lat, lon: home.lon, name: "Residência" }, { lat: s.lat, lon: s.lon, name: s.name }, { startMin: shiftStart, endMin: shiftEnd }, policy, rules);
+}
+
+export interface NearbyStation {
+  id: number; name: string; neighborhood: string; city: string; distanceM: number; openVacancies: number;
+  plan: { status: CommutePlan["status"]; durationMin: number | null; lines: string[]; dailyCents: number | null; reason: string } | null;
+}
+
+/**
+ * Postos mais perto da residência, em qualquer cidade (regra do cliente: lotar no posto mais perto de casa).
+ * A distância em linha reta só ordena; a compatibilidade do VT vem do trajeto de ônibus calculado para os primeiros.
+ */
+export async function nearestStations(q: Queryable, home: { lat: number; lon: number }, opts: { role?: string; shiftStart?: number; shiftEnd?: number; limit?: number; withPlans?: number } = {}): Promise<NearbyStation[]> {
+  const rows = (await q.query<{ id: number; name: string; neighborhood: string; city: string; lat: number; lon: number; open: number }>(`
+    SELECT s.id, s.name, s.neighborhood, s.city, s.lat, s.lon,
+      (SELECT count(*)::int FROM vacancies v WHERE v.station_id = s.id AND v.status = 'open'
+         AND ($1::text IS NULL OR lower(v.role) = lower($1)) AND ($2::int IS NULL OR (v.shift_start = $2 AND v.shift_end = $3))) AS open
+    FROM stations s WHERE s.active AND s.lat IS NOT NULL AND s.lon IS NOT NULL`,
+    [opts.role?.trim() || null, opts.shiftStart ?? null, opts.shiftEnd ?? null])).rows;
+  const ranked = rows.map((s) => ({ ...s, distanceM: Math.round(haversineM(home.lat, home.lon, s.lat, s.lon)) }))
+    .sort((a, b) => a.distanceM - b.distanceM || a.name.localeCompare(b.name)).slice(0, opts.limit ?? 5);
+  const out: NearbyStation[] = [];
+  for (const [i, s] of ranked.entries()) {
+    let plan: NearbyStation["plan"] = null;
+    if (i < (opts.withPlans ?? 3) && opts.shiftStart != null && opts.shiftEnd != null) {
+      const p = await computePlanFor(q, home, s.id, opts.shiftStart, opts.shiftEnd);
+      if (p) plan = { status: p.status, durationMin: p.durationMin, lines: p.lines, dailyCents: p.dailyCents, reason: p.reason };
+    }
+    out.push({ id: s.id, name: s.name, neighborhood: s.neighborhood, city: s.city, distanceM: s.distanceM, openVacancies: s.open, plan });
+  }
+  return out;
 }
 
 export async function savePlan(q: Queryable, employeeId: number, stationId: number, plan: CommutePlan | null) {

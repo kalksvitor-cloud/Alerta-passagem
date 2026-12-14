@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { AuthError, can, createUser, login, logout, requireUser, Role, setSessionCookie, validatePasswordStrength } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import { admit, closeVacancy, DomainError, dismiss, openVacancy, recomputeEmployee, reserveSuggestions, stationDetail, transfer, upsertStation, StationInput } from "@/lib/services/board";
+import { admit, closeVacancy, DomainError, dismiss, nearestStations, openVacancy, recomputeEmployee, reserveSuggestions, stationDetail, transfer, upsertStation, StationInput } from "@/lib/services/board";
 import { geocode, normalizeCep } from "@/lib/services/geocode";
 import { addToReserve, analyzeCandidate, cancelReferral, CandidateInput, createCandidate, hireReferred, referCandidate } from "@/lib/services/hiring";
 import { commitImport, ImportMode, parseUpload } from "@/lib/services/importer";
@@ -115,6 +115,23 @@ export async function registerEmployeeAction(input: { stationId: number; role: s
       throw e;
     }
   }, ["/vagas", "/vale-transporte"]);
+}
+
+/** Localiza a residência e devolve os postos mais perto (qualquer cidade), com o trajeto de ônibus dos primeiros. */
+export async function nearestStationsAction(input: { address: string; cep: string; city?: string; role?: string; shiftStart?: number; shiftEnd?: number; lat?: number | null; lon?: number | null }) {
+  return act(async () => {
+    await requireUser(can.operate);
+    const db = await getDb();
+    let lat = input.lat ?? null, lon = input.lon ?? null;
+    if (lat == null || lon == null) {
+      if (input.address.trim().length < 5) throw new DomainError("Informe o endereço residencial (rua, número e bairro)");
+      const g = await geocode(db, input.address, input.cep, input.city);
+      if (!g.found) return { found: false as const, error: g.error ?? null, stations: [] };
+      lat = g.lat!; lon = g.lon!;
+    }
+    const stations = await nearestStations(db, { lat, lon }, { role: input.role, shiftStart: input.shiftStart, shiftEnd: input.shiftEnd });
+    return { found: true as const, error: null, stations };
+  });
 }
 
 /** Localização manual da residência quando o endereço não é encontrado no mapa. */

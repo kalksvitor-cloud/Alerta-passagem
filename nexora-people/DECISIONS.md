@@ -16,3 +16,4 @@
 | D12 | Domingos gratuitos (Catraca Livre) desligado por padrão | Aguardando confirmação do cliente |
 | D13 | Postos e residências com campo Cidade (padrão BH); geocodificação na cidade informada, caixa ampliada até Itaúna | A rede tem 15 postos fora de BH |
 | D14 | Localização dos postos de BH pelo Cadastro Técnico Municipal de endereços da PBH (ponto exato do número); sem fonte confiável → sem coordenadas (nunca ponto inventado) | Nominatim só achava a rua; em avenidas longas o erro chega a km |
+| D15 | Lotação pelo **posto mais perto da residência**, em qualquer cidade (regra do cliente). A distância em linha reta só ordena os postos; a compatibilidade do VT continua vindo do trajeto de ônibus. Recomendação = posto mais perto com vaga cujo trajeto não seja incompatível; trajeto pendente (sem dados oficiais) pode ser encaminhado sem exceção e o VT fica em revisão manual | Cliente: "sempre vai ser o posto mais perto do funcionário" |

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Bookmark, CheckCircle2, ChevronDown, CircleHelp, MapPin, RefreshCw, Send, UserRoundPlus, XCircle } from "lucide-react";
 import type { Analysis, StationOption } from "@/lib/services/hiring";
-import { brl, dateBR, shiftLabel } from "@/lib/format";
+import { brl, dateBR, kmLabel, shiftLabel } from "@/lib/format";
 import { analyzeAction, archiveCandidateAction, cancelReferralAction, candidateAction, createCandidateAction, hireReferredAction, referAction, reserveAction } from "@/app/actions";
 import { PageHeader } from "./shell";
 import { Badge, cx, EmptyState, Field, Modal, Notice, Sheet, Spinner, useAction } from "./ui";
@@ -157,7 +157,10 @@ function AnalysisSheet({ id, onClose, canOperate }: { id: number; onClose: () =>
                 <div className="mt-1 flex flex-wrap items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <div className="text-[15px] font-semibold">{o.stationName}</div>
-                    <div className="text-[12.5px] text-ink-2">{a.recommendation.kind === "vacancy" ? "Vaga compatível com menor tempo de deslocamento" : "Sem vaga compatível: posto mais conveniente para reserva"} · {o.plan?.durationMin} min · {brl(o.plan?.dailyCents)}/dia</div>
+                    <div className="text-[12.5px] text-ink-2">{a.recommendation.kind === "vacancy" ? "Posto com vaga mais perto da residência" : "Sem vaga no cargo/turno: posto mais perto para reserva"}
+                      {[o.city, o.distanceM != null && `${kmLabel(o.distanceM)} em linha reta`].filter(Boolean).map((t) => ` · ${t}`).join("")}
+                      {o.plan?.durationMin != null && o.group !== "pending" ? ` · ${o.plan.durationMin} min de ônibus · ${brl(o.plan.dailyCents)}/dia` : ""}</div>
+                    {a.recommendation.pendingVt && <div className="mt-1 text-[12px] text-warn">Trajeto de ônibus sem dados oficiais para este local: o vale-transporte ficará em revisão manual do RH.</div>}
                   </div>
                   {canOperate && (a.recommendation.kind === "vacancy"
                     ? <button className="btn-primary" disabled={pending} onClick={async () => { if (await run(() => referAction(c.id, a.recommendation!.vacancyId!), "Candidato encaminhado")) after(); }}><Send className="size-4" />Encaminhar</button>
@@ -183,7 +186,7 @@ function AnalysisSheet({ id, onClose, canOperate }: { id: number; onClose: () =>
                             <ChevronDown className={cx("size-4 text-ink-3 transition-transform", isOpen && "rotate-180")} />
                             <div className="min-w-[180px] flex-1">
                               <div className="text-[13px] font-medium">{o.stationName}</div>
-                              <div className="text-[11.5px] text-ink-3">{o.neighborhood}{o.vacancies.length > 0 && ` · ${o.vacancies.length} vaga(s) · ${shiftLabel(o.shiftStart, o.shiftEnd)}`}</div>
+                              <div className="text-[11.5px] text-ink-3">{[o.neighborhood, o.city !== "Belo Horizonte" && o.city, o.distanceM != null && kmLabel(o.distanceM)].filter(Boolean).join(" · ")}{o.vacancies.length > 0 && ` · ${o.vacancies.length} vaga(s) · ${shiftLabel(o.shiftStart, o.shiftEnd)}`}</div>
                             </div>
                             {o.plan && (o.plan.outbound.journey || o.plan.outbound.bestOutsidePolicy) ? <>
                               <Metric label="Tempo ida" value={o.plan.durationMin != null ? `${o.plan.durationMin} min` : "—"} />
@@ -198,7 +201,8 @@ function AnalysisSheet({ id, onClose, canOperate }: { id: number; onClose: () =>
                                 {o.group === "vacancy" && <button className="btn-primary btn-sm" disabled={pending} onClick={async () => { if (await run(() => referAction(c.id, o.vacancies[0].id), "Candidato encaminhado")) after(); }}><Send className="size-3.5" />Encaminhar</button>}
                                 {o.group === "reserve" && c.reserve_station_id !== o.stationId && <button className="btn-secondary btn-sm" disabled={pending} onClick={async () => { if (await run(() => reserveAction(c.id, o.stationId), "Incluído como reserva")) after(); }}><Bookmark className="size-3.5" />Reserva</button>}
                                 {o.group === "reserve" && c.reserve_station_id === o.stationId && <Badge tone="primary">Reserva atual</Badge>}
-                                {(o.group === "incompatible" || o.group === "pending") && o.vacancies.length > 0 && <button className="btn-ghost btn-sm" onClick={() => setException({ vacancyId: o.vacancies[0].id, station: o.stationName })}>Exceção RH</button>}
+                                {o.group === "pending" && o.vacancies.length > 0 && <button className="btn-secondary btn-sm" disabled={pending} title="VT ficará em revisão manual" onClick={async () => { if (await run(() => referAction(c.id, o.vacancies[0].id), "Encaminhado — VT em revisão manual")) after(); }}><Send className="size-3.5" />Encaminhar</button>}
+                                {o.group === "incompatible" && o.vacancies.length > 0 && <button className="btn-ghost btn-sm" onClick={() => setException({ vacancyId: o.vacancies[0].id, station: o.stationName })}>Exceção RH</button>}
                               </div>
                             )}
                           </div>

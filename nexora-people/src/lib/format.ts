@@ -1,3 +1,5 @@
+/** Distância de referência (linha reta) para exibição. */
+export const kmLabel = (m: number) => (m < 100 ? "menos de 100 m" : `≈ ${(m / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} km`);
 export const brl = (cents: number | null | undefined) =>
   cents == null ? "—" : (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
