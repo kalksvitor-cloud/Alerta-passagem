@@ -157,3 +157,7 @@ CREATE TABLE IF NOT EXISTS audit_log (
   details JSONB NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS audit_entity_idx ON audit_log (entity, entity_id);
+
+-- Cidade da residência (postos e funcionários também fora de BH: Contagem, Betim, Nova Lima, Itaúna...).
+ALTER TABLE employees ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT 'Belo Horizonte';
+ALTER TABLE candidates ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT 'Belo Horizonte';

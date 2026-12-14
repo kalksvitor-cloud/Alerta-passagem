@@ -14,3 +14,5 @@
 | D10 | Auth própria: scrypt, sessão opaca em cookie httpOnly (hash no banco), bloqueio após 5 falhas; perfis admin/rh/financeiro | Simples, sem serviço pago |
 | D11 | Geocodificação Nominatim (OSM) com cache e 1 req/s | Gratuito; volume de RH é baixo. Trocar por provedor pago só com autorização |
 | D12 | Domingos gratuitos (Catraca Livre) desligado por padrão | Aguardando confirmação do cliente |
+| D13 | Postos e residências com campo Cidade (padrão BH); geocodificação na cidade informada, caixa ampliada até Itaúna | A rede tem 15 postos fora de BH |
+| D14 | Localização dos postos de BH pelo Cadastro Técnico Municipal de endereços da PBH (ponto exato do número); sem fonte confiável → sem coordenadas (nunca ponto inventado) | Nominatim só achava a rua; em avenidas longas o erro chega a km |

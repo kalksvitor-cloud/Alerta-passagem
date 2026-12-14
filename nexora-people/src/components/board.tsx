@@ -9,7 +9,7 @@ import {
 } from "@/app/actions";
 import { PageHeader } from "./shell";
 import { Badge, cx, EmptyState, Field, Kpi, Modal, Notice, Sheet, Spinner, useAction } from "./ui";
-import { RoleInput, ShiftPicker } from "./forms";
+import { CityInput, RoleInput, ShiftPicker } from "./forms";
 import { ImportWizard } from "./importer";
 import { EmployeeForm } from "./employee-form";
 
@@ -36,7 +36,7 @@ export function BoardClient({ kpis, stations, canOperate }: { kpis: { stations: 
   const [registering, setRegistering] = useState(false);
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return stations.filter((s) => (!t || `${s.name} ${s.neighborhood} ${s.code ?? ""}`.toLowerCase().includes(t))
+    return stations.filter((s) => (!t || `${s.name} ${s.neighborhood} ${s.city} ${s.code ?? ""}`.toLowerCase().includes(t))
       && (filter === "all" || (filter === "open" ? s.open_vacancies > 0 : s.hiring_vacancies > 0)));
   }, [stations, q, filter]);
   const demo = stations.some((s) => s.is_demo);
@@ -63,7 +63,7 @@ export function BoardClient({ kpis, stations, canOperate }: { kpis: { stations: 
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2.5">
           <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-ink-3" />
-            <input className="input h-8 pl-8" placeholder="Buscar posto ou bairro" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar" />
+            <input className="input h-8 pl-8" placeholder="Buscar posto, bairro ou cidade" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Buscar" />
           </div>
           <div className="flex rounded-lg border border-line p-0.5 text-[12.5px]">
             {([["all", "Todos"], ["open", "Com vagas"], ["hiring", "Em contratação"]] as const).map(([k, l]) => (
@@ -79,7 +79,7 @@ export function BoardClient({ kpis, stations, canOperate }: { kpis: { stations: 
           <div className="overflow-x-auto">
             <table className="dtable">
               <thead><tr>
-                <th>Posto</th><th>Bairro</th><th className="text-right">Ativos</th><th className="text-right">Vagas abertas</th><th className="text-right">Em contratação</th><th className="text-right">Reservas</th><th className="w-10" aria-label="Ações" />
+                <th>Posto</th><th>Bairro / cidade</th><th className="text-right">Ativos</th><th className="text-right">Vagas abertas</th><th className="text-right">Em contratação</th><th className="text-right">Reservas</th><th className="w-10" aria-label="Ações" />
               </tr></thead>
               <tbody>
                 {rows.map((s) => (
@@ -92,7 +92,7 @@ export function BoardClient({ kpis, stations, canOperate }: { kpis: { stations: 
                       </div>
                       {s.code && <div className="text-[11.5px] text-ink-3">Código {s.code}</div>}
                     </td>
-                    <td className="text-ink-2">{s.neighborhood || "—"}</td>
+                    <td className="text-ink-2">{[s.neighborhood, s.city !== "Belo Horizonte" && s.city].filter(Boolean).join(" · ") || "—"}</td>
                     <td className="num text-right">{s.active_employees}</td>
                     <td className="num text-right">{s.open_vacancies ? <Badge tone="warn">{s.open_vacancies}</Badge> : <span className="text-ink-3">0</span>}</td>
                     <td className="num text-right">{s.hiring_vacancies ? <Badge tone="primary">{s.hiring_vacancies}</Badge> : <span className="text-ink-3">0</span>}</td>
@@ -118,7 +118,7 @@ export function BoardClient({ kpis, stations, canOperate }: { kpis: { stations: 
 function StationForm({ station, onClose }: { station: StationRow | null; onClose: () => void }) {
   const router = useRouter();
   const { run, pending } = useAction();
-  const [f, setF] = useState({ name: station?.name ?? "", code: station?.code ?? "", neighborhood: station?.neighborhood ?? "", address: station?.address ?? "", cep: station?.cep ?? "", lat: station?.lat?.toString() ?? "", lon: station?.lon?.toString() ?? "" });
+  const [f, setF] = useState({ name: station?.name ?? "", code: station?.code ?? "", neighborhood: station?.neighborhood ?? "", address: station?.address ?? "", city: station?.city ?? "Belo Horizonte", cep: station?.cep ?? "", lat: station?.lat?.toString() ?? "", lon: station?.lon?.toString() ?? "" });
   const save = async () => {
     const lat = f.lat ? Number(f.lat.replace(",", ".")) : null, lon = f.lon ? Number(f.lon.replace(",", ".")) : null;
     const r = await run(() => saveStationAction({ ...f, lat, lon }, station?.id), station ? "Posto atualizado" : "Posto cadastrado");
@@ -133,7 +133,7 @@ function StationForm({ station, onClose }: { station: StationRow | null; onClose
         <Field label="Bairro"><input className="input" value={f.neighborhood} onChange={set("neighborhood")} /></Field>
         <Field label="Endereço" className="col-span-2" hint="Usado para localizar o posto no mapa (OpenStreetMap)."><input className="input" value={f.address} onChange={set("address")} placeholder="Av. Exemplo, 1000" /></Field>
         <Field label="CEP"><input className="input" value={f.cep} onChange={set("cep")} inputMode="numeric" /></Field>
-        <div />
+        <CityInput value={f.city} onChange={(city) => setF({ ...f, city })} />
         <Field label="Latitude (opcional)" hint="Preencha se o endereço não for localizado."><input className="input" value={f.lat} onChange={set("lat")} placeholder="-19.9191" /></Field>
         <Field label="Longitude (opcional)"><input className="input" value={f.lon} onChange={set("lon")} placeholder="-43.9386" /></Field>
       </div>
@@ -161,7 +161,7 @@ function StationSheet({ id, onClose, canOperate, onEdit }: { id: number; onClose
 
   return (
     <Sheet open onClose={onClose} title={d?.station.name ?? "Carregando…"}
-      subtitle={d && <span className="flex items-center gap-1.5"><MapPin className="size-3.5" />{[d.station.address, d.station.neighborhood].filter(Boolean).join(" · ") || "Endereço não cadastrado"}</span>}>
+      subtitle={d && <span className="flex items-center gap-1.5"><MapPin className="size-3.5" />{[d.station.address, d.station.neighborhood, d.station.city !== "Belo Horizonte" && d.station.city].filter(Boolean).join(" · ") || "Endereço não cadastrado"}</span>}>
       {err && <Notice tone="bad">{err}</Notice>}
       {!d && !err && <div className="flex justify-center py-16"><Spinner className="size-5 text-ink-3" /></div>}
       {d && (
@@ -265,7 +265,7 @@ function OpenVacancyModal({ stationId, onClose, onDone }: { stationId: number; o
 }
 
 function AdmitModal({ vacancy, onClose, onDone }: { vacancy: Detail["vacancies"][number]; onClose: () => void; onDone: () => void }) {
-  const [f, setF] = useState({ name: "", phone: "", address: "", cep: "", scale: "6x1" as "5x2" | "6x1" | "12x36" | "custom", hiredAt: new Date().toISOString().slice(0, 10) });
+  const [f, setF] = useState({ name: "", phone: "", address: "", city: "Belo Horizonte", cep: "", scale: "6x1" as "5x2" | "6x1" | "12x36" | "custom", hiredAt: new Date().toISOString().slice(0, 10) });
   const { run, pending } = useAction();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
   return (
@@ -281,6 +281,7 @@ function AdmitModal({ vacancy, onClose, onDone }: { vacancy: Detail["vacancies"]
         <Field label="Data de admissão"><input className="input" type="date" value={f.hiredAt} onChange={set("hiredAt")} /></Field>
         <Field label="Endereço residencial" className="col-span-2"><input className="input" value={f.address} onChange={set("address")} /></Field>
         <Field label="CEP"><input className="input" value={f.cep} onChange={set("cep")} inputMode="numeric" /></Field>
+        <CityInput value={f.city} onChange={(city) => setF({ ...f, city })} />
         <Field label="Escala"><select className="input" value={f.scale} onChange={set("scale")}><option>6x1</option><option>5x2</option><option>12x36</option></select></Field>
       </div>
     </Modal>

@@ -6,13 +6,13 @@ import { audit, getIntegrationRules, getPolicy, getVtSettings } from "./settings
 export class DomainError extends Error {}
 
 export interface StationRow {
-  id: number; code: string | null; name: string; neighborhood: string; address: string; cep: string; lat: number | null; lon: number | null; is_demo: boolean;
+  id: number; code: string | null; name: string; neighborhood: string; address: string; city: string; cep: string; lat: number | null; lon: number | null; is_demo: boolean;
   active_employees: number; open_vacancies: number; hiring_vacancies: number; reserves: number;
 }
 
 export async function listStations(q: Queryable): Promise<StationRow[]> {
   const r = await q.query<StationRow>(`
-    SELECT s.id, s.code, s.name, s.neighborhood, s.address, s.cep, s.lat, s.lon, s.is_demo,
+    SELECT s.id, s.code, s.name, s.neighborhood, s.address, s.city, s.cep, s.lat, s.lon, s.is_demo,
       (SELECT count(*)::int FROM employees e WHERE e.station_id = s.id AND e.status = 'active') AS active_employees,
       (SELECT count(*)::int FROM vacancies v WHERE v.station_id = s.id AND v.status = 'open') AS open_vacancies,
       (SELECT count(*)::int FROM vacancies v WHERE v.station_id = s.id AND v.status = 'hiring') AS hiring_vacancies,
@@ -45,19 +45,19 @@ export async function stationDetail(q: Queryable, id: number) {
   return { station: st.rows[0], employees: employees.rows, vacancies: vacancies.rows, reserves: reserves.rows };
 }
 
-export interface StationInput { name: string; code?: string | null; neighborhood: string; address: string; cep: string; lat?: number | null; lon?: number | null; is_demo?: boolean }
+export interface StationInput { name: string; code?: string | null; neighborhood: string; address: string; city?: string | null; cep: string; lat?: number | null; lon?: number | null; is_demo?: boolean }
 
 export async function upsertStation(db: Db, userId: number | null, input: StationInput, id?: number) {
   if (!input.name.trim()) throw new DomainError("Informe o nome do posto");
   return db.tx(async (q) => {
     if (id) {
-      await q.query(`UPDATE stations SET name=$1, code=$2, neighborhood=$3, address=$4, cep=$5, lat=COALESCE($6, lat), lon=COALESCE($7, lon), updated_at=now() WHERE id=$8`,
-        [input.name.trim(), input.code || null, input.neighborhood, input.address, input.cep, input.lat ?? null, input.lon ?? null, id]);
+      await q.query(`UPDATE stations SET name=$1, code=$2, neighborhood=$3, address=$4, cep=$5, lat=COALESCE($6, lat), lon=COALESCE($7, lon), city=$9, updated_at=now() WHERE id=$8`,
+        [input.name.trim(), input.code || null, input.neighborhood, input.address, input.cep, input.lat ?? null, input.lon ?? null, id, input.city?.trim() || "Belo Horizonte"]);
       await audit(q, userId, "station.update", "station", id, { name: input.name });
       return id;
     }
-    const r = await q.query<{ id: number }>(`INSERT INTO stations (name, code, neighborhood, address, cep, lat, lon, is_demo) VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-      [input.name.trim(), input.code || null, input.neighborhood, input.address, input.cep, input.lat ?? null, input.lon ?? null, input.is_demo ?? false]);
+    const r = await q.query<{ id: number }>(`INSERT INTO stations (name, code, neighborhood, address, cep, lat, lon, is_demo, city) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id`,
+      [input.name.trim(), input.code || null, input.neighborhood, input.address, input.cep, input.lat ?? null, input.lon ?? null, input.is_demo ?? false, input.city?.trim() || "Belo Horizonte"]);
     await audit(q, userId, "station.create", "station", r.rows[0].id, { name: input.name });
     return r.rows[0].id;
   });
@@ -121,7 +121,7 @@ export async function recomputeEmployee(q: Queryable, employeeId: number) {
 // ---------- Admissão, desligamento, transferência ----------
 
 export interface AdmitInput {
-  vacancyId: number; name: string; phone: string; address: string; cep: string; lat: number | null; lon: number | null;
+  vacancyId: number; name: string; phone: string; address: string; city?: string | null; cep: string; lat: number | null; lon: number | null;
   scale: "5x2" | "6x1" | "12x36" | "custom"; customDays?: number | null; hiredAt?: string; candidateId?: number | null; plan?: CommutePlan | null; isDemo?: boolean;
 }
 
@@ -134,10 +134,10 @@ export async function admit(db: Db, userId: number | null, input: AdmitInput) {
     if (!vac) throw new DomainError("Vaga não encontrada");
     if (vac.status !== "open" && vac.status !== "hiring") throw new DomainError("Esta vaga já foi preenchida ou fechada");
     if (vac.status === "hiring" && vac.candidate_id && input.candidateId !== vac.candidate_id) throw new DomainError("Vaga reservada para outro candidato em contratação");
-    const e = await q.query<{ id: number }>(`INSERT INTO employees (name, phone, address, cep, lat, lon, role, shift_start, shift_end, scale, custom_days, station_id, hired_at, candidate_id, is_demo)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,COALESCE($13::date, CURRENT_DATE),$14,$15) RETURNING id`,
+    const e = await q.query<{ id: number }>(`INSERT INTO employees (name, phone, address, cep, lat, lon, role, shift_start, shift_end, scale, custom_days, station_id, hired_at, candidate_id, is_demo, city)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,COALESCE($13::date, CURRENT_DATE),$14,$15,$16) RETURNING id`,
       [input.name.trim(), input.phone, input.address, input.cep, input.lat, input.lon, vac.role, vac.shift_start, vac.shift_end, input.scale, input.customDays ?? null,
-        vac.station_id, input.hiredAt ?? null, input.candidateId ?? null, input.isDemo ?? false]);
+        vac.station_id, input.hiredAt ?? null, input.candidateId ?? null, input.isDemo ?? false, input.city?.trim() || "Belo Horizonte"]);
     const empId = e.rows[0].id;
     const upd = await q.query("UPDATE vacancies SET status='filled', employee_id=$1, candidate_id=NULL, closed_at=now() WHERE id=$2 AND status IN ('open','hiring') AND employee_id IS NULL RETURNING id", [empId, vac.id]);
     if (!upd.rows.length) throw new DomainError("Vaga preenchida por outra operação simultânea");

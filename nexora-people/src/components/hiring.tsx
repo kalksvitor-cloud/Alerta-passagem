@@ -7,7 +7,7 @@ import { brl, dateBR, shiftLabel } from "@/lib/format";
 import { analyzeAction, archiveCandidateAction, cancelReferralAction, candidateAction, createCandidateAction, hireReferredAction, referAction, reserveAction } from "@/app/actions";
 import { PageHeader } from "./shell";
 import { Badge, cx, EmptyState, Field, Modal, Notice, Sheet, Spinner, useAction } from "./ui";
-import { RoleInput, ShiftPicker } from "./forms";
+import { CityInput, RoleInput, ShiftPicker } from "./forms";
 import { CardBadge, PlanDetail } from "./journey";
 
 export interface CandidateRow { id: number; name: string; role: string; shift_start: number; shift_end: number; status: string; approved_at: string; is_demo: boolean; station_name: string | null }
@@ -63,7 +63,7 @@ export function HiringClient({ candidates, canOperate }: { candidates: Candidate
 
 function CandidateForm({ onCreated }: { onCreated: (id: number) => void }) {
   const router = useRouter();
-  const blank = { name: "", phone: "", address: "", cep: "", role: "Frentista", shiftStart: 360, shiftEnd: 840, scale: "6x1", availability: "", approvedAt: new Date().toISOString().slice(0, 10), flexibleShift: false };
+  const blank = { name: "", phone: "", address: "", city: "Belo Horizonte", cep: "", role: "Frentista", shiftStart: 360, shiftEnd: 840, scale: "6x1", availability: "", approvedAt: new Date().toISOString().slice(0, 10), flexibleShift: false };
   const [f, setF] = useState(blank);
   const { run, pending } = useAction();
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF({ ...f, [k]: e.target.value });
@@ -81,6 +81,7 @@ function CandidateForm({ onCreated }: { onCreated: (id: number) => void }) {
         <Field label="Telefone"><input className="input" value={f.phone} onChange={set("phone")} inputMode="tel" /></Field>
         <Field label="CEP"><input className="input" value={f.cep} onChange={set("cep")} inputMode="numeric" placeholder="00000-000" /></Field>
         <Field label="Endereço completo" className="col-span-2" hint="Rua, número e bairro."><input className="input" value={f.address} onChange={set("address")} required minLength={5} /></Field>
+        <CityInput value={f.city} onChange={(city) => setF({ ...f, city })} className="col-span-2" />
         <div className="col-span-2"><RoleInput value={f.role} onChange={(role) => setF({ ...f, role })} /></div>
         <div className="col-span-2"><ShiftPicker start={f.shiftStart} end={f.shiftEnd} onChange={(a, b) => setF({ ...f, shiftStart: a, shiftEnd: b })} /></div>
         <label className="col-span-2 flex items-center gap-2 text-[12.5px] text-ink-2"><input type="checkbox" className="size-4 accent-primary" checked={f.flexibleShift} onChange={(e) => setF({ ...f, flexibleShift: e.target.checked })} />Disponível para qualquer turno do cargo</label>

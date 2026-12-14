@@ -1,0 +1,42 @@
+﻿Nome do posto;Código;Endereço;Bairro;Cidade;CEP;Latitude;Longitude;Precisão da localização
+Posto Center 3;CP3;Rua Quinze de Novembro, 1526;Piedade;Itaúna;;-20.079645;-44.581448;aproximada (só a rua) — conferir
+Posto Parque Jardim CP5;CP5;Av. Faria Tavares, 147;Parque Jardim Santanense;Itaúna;35681-124;-20.090714;-44.612048;aproximada (só a rua) — conferir
+Center Posto CP1;CP1;Rua Zezé Lima, 325;Centro;Itaúna;35680-045;-20.071978;-44.575046;aproximada (só a rua) — conferir
+Auto Posto Aleluia CP4;CP4;Av. JK, 1597;;Itaúna;35680-415;-20.080722;-44.596921;aproximada (só a rua) — conferir
+Auto Posto Aleluia CP2;CP2;Av. Getúlio Vargas, 533;Centro;Itaúna;;-20.082832;-44.5786;aproximada (só a rua) — conferir
+Posto Via Chalé;;Rod. BR-262, km 366, s/n;;Juatuba;35675-977;;;não localizada — informar no cadastro do posto
+Posto Vila da Serra;;Rod. MG-030, 1346;Vale do Sereno;Nova Lima;34000-000;-19.98497;-43.946221;aproximada (só a rua) — conferir
+Flex Point Loja de Conveniência;;Rod. Januário Carneiro (MG-030), 1346;Vale do Sereno;Nova Lima;;-19.98497;-43.946221;aproximada (só a rua) — conferir
+Posto Trovão;;Av. Tito Fulgêncio, 1192;Cidade Industrial;Contagem;;-19.967682;-44.01432;aproximada (só a rua) — conferir
+Posto CCA;;Av. Jove Soares Nogueira, 300;Inconfidentes;Contagem;;-19.959687;-44.038393;aproximada (só a rua) — conferir
+Posto Venêto;;Av. João César de Oliveira, 4125;Novo Eldorado;Contagem;;-19.93848;-44.057744;exata — número no OpenStreetMap
+Posto Via Fernão Dias;;BR-381 (Rod. Fernão Dias), km 900;Inconfidentes;Contagem;32260-530;;;não localizada — informar no cadastro do posto
+Posto Portal de Contagem;;Praça Louis Ensch, 40;Cidade Industrial;Contagem;32210-050;-19.949864;-44.011393;aproximada (só a rua) — conferir
+Posto Panamera;;Av. Bandeirantes, 1155;;Betim;32670-354;-19.966717;-44.18007;exata — número no OpenStreetMap
+Posto Portal de Betim;;Via Expressa de Betim;;Betim;;;;não localizada — informar no cadastro do posto
+Loja de Conveniência Sena Madureira;;Rua Sena Madureira, 390;Ouro Preto;Belo Horizonte;;-19.873915;-43.988531;exata — cadastro de endereços PBH
+Posto Duodrive 2;;Rua Sena Madureira, 130;Ouro Preto;Belo Horizonte;;-19.87397;-43.987385;exata — cadastro de endereços PBH
+Posto Fórmula BR;;Av. Amazonas, 8555;Cabana;Belo Horizonte;;-19.943989;-44.004139;exata — cadastro de endereços PBH
+Posto Minas Shopping;;Av. Cristiano Machado, 3400;União;Belo Horizonte;;-19.877742;-43.928716;exata — cadastro de endereços PBH
+Posto Carmênia;;Av. Tereza Cristina, 8620 (antigo 6771);Vila Tiradentes;Belo Horizonte;;-19.957003;-43.992635;exata — cadastro de endereços PBH
+Posto Raja;;Av. Raja Gabaglia, 2230;Estoril;Belo Horizonte;;-19.956535;-43.957949;exata — cadastro de endereços PBH
+Posto Portal dos Caiçaras;;Rua Belmiro Braga, 1078;Caiçaras;Belo Horizonte;;-19.906393;-43.975684;exata — cadastro de endereços PBH
+Rol Comércio de Derivados Petróleo;;Av. dos Andradas, 3520;;Belo Horizonte;30280-020;-19.916557;-43.909432;exata — cadastro de endereços PBH
+Posto Tatiana;;Av. Dom Pedro I, 468;;Belo Horizonte;31710-000;-19.840594;-43.966998;exata — cadastro de endereços PBH
+Posto Sigma;;Rua Haiti, 55;Sion;Belo Horizonte;30320-140;-19.958498;-43.938939;exata — cadastro de endereços PBH
+Posto Poeta;;Av. Dom Pedro I, 2355;;Belo Horizonte;31515-300;-19.826301;-43.95751;exata — cadastro de endereços PBH
+Posto Parque Buritis;;Rua Moisés Kalil, 15;Buritis;Belo Horizonte;30575-819;-19.985653;-43.973767;exata — cadastro de endereços PBH
+Posto Mustang;;Rua Joaquim Murtinho, 9;;Belo Horizonte;30350-050;-19.938873;-43.944118;exata — cadastro de endereços PBH
+Posto Mauritânia;;Av. Uruguai, 86;Sion;Belo Horizonte;30310-300;-19.954673;-43.931161;aproximada (só a rua) — conferir
+Posto Júpiter;;Av. Tereza Cristina, 2850;Padre Eustáquio;Belo Horizonte;30720-230;-19.923171;-43.979174;exata — cadastro de endereços PBH
+Posto Santo Agostinho;;Av. Amazonas, 2381;Santo Agostinho;Belo Horizonte;30180-002;-19.928343;-43.954817;exata — cadastro de endereços PBH
+Posto Leste;;Av. dos Andradas, 3300;Centro;Belo Horizonte;30260-070;-19.919942;-43.914365;exata — cadastro de endereços PBH
+Posto Center Sul;;Rod. BR-356, 520;Santa Lúcia;Belo Horizonte;30320-055;-19.960844;-43.94486;exata — cadastro de endereços PBH
+Posto Danúbio;;Rua Jacuí, 2300;Renascença;Belo Horizonte;31140-650;-19.893655;-43.936242;exata — cadastro de endereços PBH
+Posto Center Norte;;Av. Vilarinho, 5360;;Belo Horizonte;31615-250;-19.802736;-43.982666;exata — cadastro de endereços PBH
+Posto Buritis;;Rua Dr. José Rodrigues Pereira, 1192;Buritis;Belo Horizonte;30455-640;-19.969356;-43.963032;exata — cadastro de endereços PBH
+Posto Aeroporto;;Av. Professor Magalhães Penido, 540;São Luiz;Belo Horizonte;31270-700;-19.856792;-43.959566;exata — cadastro de endereços PBH
+MM Comércio de Derivados de Petróleo;;Rua Grão Mogol, 953;;Belo Horizonte;30315-600;-19.94874;-43.934251;exata — cadastro de endereços PBH
+GNV Sete Belo;;Av. Cristiano Machado, 8898;;Belo Horizonte;31810-280;-19.856484;-43.934762;exata — cadastro de endereços PBH
+CELT Comércio de Combustíveis e Lubrificantes;;Av. Dom Pedro I, 2177;São João Batista;Belo Horizonte;31515-300;-19.82747;-43.959674;exata — cadastro de endereços PBH
+Auto Posto Maquiné;;Rod. BR-262, km 4, 4305;;Belo Horizonte;31950-640;;;não localizada — informar no cadastro do posto

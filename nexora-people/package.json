@@ -13,7 +13,9 @@
     "transit:update": "bash scripts/transit.sh update",
     "transit:import": "bash scripts/transit.sh import",
     "seed:demo": "tsx scripts/seed-demo.ts",
-    "backup": "bash scripts/backup.sh"
+    "backup": "bash scripts/backup.sh",
+    "demo:clear": "tsx scripts/clear-demo.ts",
+    "postos:import": "tsx scripts/import-stations.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

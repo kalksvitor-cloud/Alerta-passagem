@@ -27,3 +27,16 @@ export function RoleInput({ value, onChange }: { value: string; onChange: (v: st
     </Field>
   );
 }
+
+/** Cidades da região de atuação. Texto livre: a lista é apenas sugestão. */
+export const CITIES = ["Belo Horizonte", "Contagem", "Betim", "Nova Lima", "Ibirité", "Sabará", "Santa Luzia", "Ribeirão das Neves", "Vespasiano", "Lagoa Santa",
+  "Sarzedo", "Igarapé", "Juatuba", "Mateus Leme", "Itaúna", "Raposos", "Brumadinho", "Pedro Leopoldo", "Confins", "São Joaquim de Bicas", "Mário Campos"];
+
+export function CityInput({ value, onChange, className, hint }: { value: string; onChange: (v: string) => void; className?: string; hint?: string }) {
+  return (
+    <Field label="Cidade" className={className} hint={hint}>
+      <input className="input" list="cities" value={value} onChange={(e) => onChange(e.target.value)} placeholder="Belo Horizonte" />
+      <datalist id="cities">{CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+    </Field>
+  );
+}

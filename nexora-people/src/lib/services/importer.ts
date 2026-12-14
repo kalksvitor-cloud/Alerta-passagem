@@ -13,6 +13,7 @@ export const IMPORT_FIELDS: Record<ImportMode, { key: string; label: string; req
     { key: "code", label: "Código", synonyms: ["codigo", "código", "cod", "id"] },
     { key: "neighborhood", label: "Bairro", synonyms: ["bairro"] },
     { key: "address", label: "Endereço", synonyms: ["endereço", "endereco", "logradouro"] },
+    { key: "city", label: "Cidade (padrão: Belo Horizonte)", synonyms: ["cidade", "município", "municipio"] },
     { key: "cep", label: "CEP", synonyms: ["cep"] },
     { key: "lat", label: "Latitude", synonyms: ["lat", "latitude"] },
     { key: "lon", label: "Longitude", synonyms: ["lon", "lng", "longitude"] },
@@ -27,6 +28,7 @@ export const IMPORT_FIELDS: Record<ImportMode, { key: string; label: string; req
     { key: "shift", label: "Turno (06:00-14:00)", required: true, synonyms: ["turno", "horário", "horario"] },
     { key: "scale", label: "Escala (5x2, 6x1, 12x36)", synonyms: ["escala"] },
     { key: "address", label: "Endereço", synonyms: ["endereço", "endereco"] },
+    { key: "city", label: "Cidade (padrão: Belo Horizonte)", synonyms: ["cidade", "município", "municipio"] },
     { key: "cep", label: "CEP", synonyms: ["cep"] },
     { key: "phone", label: "Telefone", synonyms: ["telefone", "celular", "fone"] },
     { key: "hiredAt", label: "Data de admissão", synonyms: ["admissão", "admissao", "data admissão", "data de admissão"] },
@@ -112,7 +114,7 @@ export async function commitImport(db: Db, userId: number | null, mode: ImportMo
         if (open == null || open < 0 || open > 50) { rep.errors.push({ row: line, message: "Quantidade de vagas inválida" }); continue; }
         if (open > 0 && (!get(r, "role") || !shift)) { rep.errors.push({ row: line, message: "Vagas abertas exigem cargo e turno" }); continue; }
         const lat = num(get(r, "lat")), lon = num(get(r, "lon"));
-        if ((lat != null && (lat < -21 || lat > -19)) || (lon != null && (lon < -45 || lon > -43))) { rep.errors.push({ row: line, message: "Coordenadas fora da região de BH" }); continue; }
+        if ((lat != null && (lat < -21 || lat > -19)) || (lon != null && (lon < -45 || lon > -43))) { rep.errors.push({ row: line, message: "Coordenadas fora da região de BH e entorno" }); continue; }
         const key = norm(name);
         let id = existing.get(key);
         const dupInFile = seen.has(key);
@@ -122,14 +124,14 @@ export async function commitImport(db: Db, userId: number | null, mode: ImportMo
             rep.updated++;
             rep.duplicates.push({ row: line, message: `"${name}" já existe — dados preenchidos serão atualizados` });
             if (!dryRun) await q.query(`UPDATE stations SET code=COALESCE(NULLIF($2,''),code), neighborhood=COALESCE(NULLIF($3,''),neighborhood), address=COALESCE(NULLIF($4,''),address),
-              cep=COALESCE(NULLIF($5,''),cep), lat=COALESCE($6,lat), lon=COALESCE($7,lon), updated_at=now() WHERE id=$1`,
-              [id, get(r, "code"), get(r, "neighborhood"), get(r, "address"), normalizeCep(get(r, "cep")), lat, lon]);
+              cep=COALESCE(NULLIF($5,''),cep), lat=COALESCE($6,lat), lon=COALESCE($7,lon), city=COALESCE(NULLIF($8,''),city), updated_at=now() WHERE id=$1`,
+              [id, get(r, "code"), get(r, "neighborhood"), get(r, "address"), normalizeCep(get(r, "cep")), lat, lon, get(r, "city")]);
           }
         } else {
           rep.created++;
           if (!dryRun) {
-            id = (await q.query<{ id: number }>("INSERT INTO stations (name, code, neighborhood, address, cep, lat, lon) VALUES ($1,NULLIF($2,''),$3,$4,$5,$6,$7) RETURNING id",
-              [name, get(r, "code"), get(r, "neighborhood"), get(r, "address"), normalizeCep(get(r, "cep")), lat, lon])).rows[0].id;
+            id = (await q.query<{ id: number }>("INSERT INTO stations (name, code, neighborhood, address, cep, lat, lon, city) VALUES ($1,NULLIF($2,''),$3,$4,$5,$6,$7,COALESCE(NULLIF($8,''),'Belo Horizonte')) RETURNING id",
+              [name, get(r, "code"), get(r, "neighborhood"), get(r, "address"), normalizeCep(get(r, "cep")), lat, lon, get(r, "city")])).rows[0].id;
             existing.set(key, id);
           } else existing.set(key, -1);
         }
@@ -156,9 +158,9 @@ export async function commitImport(db: Db, userId: number | null, mode: ImportMo
         if (dup) { rep.duplicates.push({ row: line, message: `"${name}" já está ativo neste posto — ignorado` }); continue; }
         rep.created++;
         if (!dryRun) {
-          const e = (await q.query<{ id: number }>(`INSERT INTO employees (name, phone, address, cep, role, shift_start, shift_end, scale, station_id, hired_at)
-            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE($10::date, CURRENT_DATE)) RETURNING id`,
-            [name, get(r, "phone"), get(r, "address"), normalizeCep(get(r, "cep")), role, shift[0], shift[1], scale, sid, hired])).rows[0].id;
+          const e = (await q.query<{ id: number }>(`INSERT INTO employees (name, phone, address, cep, role, shift_start, shift_end, scale, station_id, hired_at, city)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,COALESCE($10::date, CURRENT_DATE),COALESCE(NULLIF($11,''),'Belo Horizonte')) RETURNING id`,
+            [name, get(r, "phone"), get(r, "address"), normalizeCep(get(r, "cep")), role, shift[0], shift[1], scale, sid, hired, get(r, "city")])).rows[0].id;
           await q.query("INSERT INTO vacancies (station_id, role, shift_start, shift_end, status, employee_id, closed_at, notes) VALUES ($1,$2,$3,$4,'filled',$5,now(),'Importada da planilha')", [sid, role, shift[0], shift[1], e]);
           await q.query("INSERT INTO commute_plans (employee_id, station_id, status, plan) VALUES ($1,$2,'manual_review',$3)",
             [e, sid, JSON.stringify({ status: "pending", reason: "Importado — aguardando localização do endereço e cálculo do trajeto" })]);

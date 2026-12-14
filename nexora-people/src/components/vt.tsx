@@ -6,6 +6,7 @@ import type { VtRow } from "@/lib/services/vt";
 import type { CommutePlan } from "@/lib/transit/planner";
 import { brl, dateBR, shiftLabel } from "@/lib/format";
 import { recomputeAllAction, setAdjustmentAction, setEmployeeLocationAction, setExceptionAction, updateEmployeeAction, vtDetailAction } from "@/app/actions";
+import { CityInput } from "./forms";
 import { PageHeader } from "./shell";
 import { Badge, cx, EmptyState, Field, Kpi, Modal, Notice, Sheet, Spinner, useAction } from "./ui";
 import { PlanDetail } from "./journey";
@@ -91,7 +92,7 @@ export function VtClient({ month, rows, totals, canOperate, settings }: { month:
   );
 }
 
-type Detail = { id: number; name: string; role: string; shift_start: number; shift_end: number; scale: string; custom_days: number | null; hired_at: string; address: string; cep: string; is_demo: boolean; station_name: string; status: string | null; daily_cents: number | null; plan: CommutePlan & { reason?: string }; exception_reason: string | null; computed_at: string | null };
+type Detail = { id: number; name: string; role: string; shift_start: number; shift_end: number; scale: string; custom_days: number | null; hired_at: string; address: string; city: string; cep: string; is_demo: boolean; station_name: string; status: string | null; daily_cents: number | null; plan: CommutePlan & { reason?: string }; exception_reason: string | null; computed_at: string | null };
 
 function VtSheet({ id, month, row, canOperate, onClose }: { id: number; month: string; row: VtRow; canOperate: boolean; onClose: () => void }) {
   const router = useRouter();
@@ -121,7 +122,7 @@ function VtSheet({ id, month, row, canOperate, onClose }: { id: number; month: s
           {d.status === "exception" && <Notice tone="info" title="Exceção registrada pelo RH">{d.exception_reason}</Notice>}
           {row.notes && <Notice tone="info" title={`Ajuste de ${month}`}>{row.notes}</Notice>}
           {hasPlan ? <PlanDetail plan={d.plan} /> : <Notice tone="warn" title="Trajeto não validado">{d.plan?.reason ?? "Sem dados suficientes."} Verifique o endereço ou registre uma exceção justificada.</Notice>}
-          <p className="text-[11.5px] text-ink-3">Valores previstos a partir das tarifas oficiais do GTFS — não correspondem ao saldo real do cartão. Endereço: {d.address}{d.cep && ` · CEP ${d.cep}`}.</p>
+          <p className="text-[11.5px] text-ink-3">Valores previstos a partir das tarifas oficiais do GTFS — não correspondem ao saldo real do cartão. Endereço: {d.address}{d.city && d.city !== "Belo Horizonte" && ` · ${d.city}`}{d.cep && ` · CEP ${d.cep}`}.</p>
         </div>
       )}
       {d && modal === "adjust" && <AdjustModal id={id} month={month} row={row} onClose={() => setModal(null)} onDone={after} />}
@@ -167,18 +168,20 @@ function ExceptionModal({ id, onClose, onDone }: { id: number; onClose: () => vo
 function EditModal({ d, onClose, onDone }: { d: Detail; onClose: () => void; onDone: () => void }) {
   const [address, setAddress] = useState(d.address);
   const [cep, setCep] = useState(d.cep);
+  const [city, setCity] = useState(d.city || "Belo Horizonte");
   const [scale, setScale] = useState(d.scale as "6x1" | "5x2" | "12x36" | "custom");
   const [custom, setCustom] = useState(d.custom_days ?? 22);
   const { run, pending } = useAction();
   return (
     <Modal open onClose={onClose} title="Mudança de endereço ou escala" footer={<><button className="btn-secondary" onClick={onClose}>Cancelar</button>
       <button className="btn-primary" disabled={pending} onClick={async () => {
-        const changedAddr = address !== d.address || cep !== d.cep;
-        if (await run(() => updateEmployeeAction(d.id, { ...(changedAddr ? { address, cep } : {}), scale, customDays: scale === "custom" ? custom : null }), "Dados atualizados e trajeto recalculado")) { onDone(); onClose(); }
+        const changedAddr = address !== d.address || cep !== d.cep || city !== (d.city || "Belo Horizonte");
+        if (await run(() => updateEmployeeAction(d.id, { ...(changedAddr ? { address, cep, city } : {}), scale, customDays: scale === "custom" ? custom : null }), "Dados atualizados e trajeto recalculado")) { onDone(); onClose(); }
       }}>{pending && <Spinner />}Salvar e recalcular</button></>}>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Endereço residencial" className="col-span-2"><input className="input" value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
         <Field label="CEP"><input className="input" value={cep} onChange={(e) => setCep(e.target.value)} /></Field>
+        <CityInput value={city} onChange={setCity} />
         <Field label="Escala"><select className="input" value={scale} onChange={(e) => setScale(e.target.value as "custom")}><option>6x1</option><option>5x2</option><option>12x36</option><option value="custom">Personalizada</option></select></Field>
         {scale === "custom" && <Field label="Dias por mês"><input className="input" type="number" min={1} max={31} value={custom} onChange={(e) => setCustom(Number(e.target.value))} /></Field>}
       </div>

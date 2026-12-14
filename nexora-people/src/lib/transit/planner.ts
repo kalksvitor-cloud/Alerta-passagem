@@ -100,7 +100,7 @@ function direction(
   const noStopsA = nearbyStops(net, a.lat, a.lon, p.maxAccessWalkM).length === 0;
   const noStopsB = nearbyStops(net, b.lat, b.lon, p.maxAccessWalkM).length === 0;
   const reason = noStopsA || noStopsB
-    ? `Nenhuma parada das linhas importadas a até ${p.maxAccessWalkM} m ${noStopsA ? "da origem" : "do destino"} — possível área atendida só por linhas metropolitanas (ÓTIMO), sem dados oficiais abertos. Revisão manual`
+    ? `Nenhuma parada das linhas importadas a até ${p.maxAccessWalkM} m ${noStopsA ? "da origem" : "do destino"} — fora da cobertura das linhas importadas (hoje só o BHBus municipal de Belo Horizonte). Linhas metropolitanas (ÓTIMO) e ônibus de outros municípios não têm dados oficiais abertos: revisão manual`
     : "Nenhum trajeto encontrado nos dados oficiais para este horário — requer revisão manual";
   return {
     status: "no_route",

@@ -28,7 +28,7 @@ export interface Analysis {
 }
 
 export interface CandidateInput {
-  name: string; phone: string; address: string; cep: string; role: string; shiftStart: number; shiftEnd: number;
+  name: string; phone: string; address: string; city?: string | null; cep: string; role: string; shiftStart: number; shiftEnd: number;
   scale: string; availability: string; approvedAt: string; flexibleShift?: boolean; isDemo?: boolean;
   lat?: number | null; lon?: number | null; // permite informar coordenadas (revisão manual assistida / testes)
 }
@@ -46,10 +46,10 @@ export function validateCandidate(i: CandidateInput): string[] {
 export async function createCandidate(db: Db, userId: number | null, input: CandidateInput) {
   const errs = validateCandidate(input);
   if (errs.length) throw new DomainError(`Verifique: ${errs.join(", ")}`);
-  const r = await db.query<{ id: number }>(`INSERT INTO candidates (name, phone, address, cep, role, shift_start, shift_end, scale, availability, approved_at, is_demo, lat, lon)
-    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::date,$11,$12,$13) RETURNING id`,
+  const r = await db.query<{ id: number }>(`INSERT INTO candidates (name, phone, address, cep, role, shift_start, shift_end, scale, availability, approved_at, is_demo, lat, lon, city)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::date,$11,$12,$13,$14) RETURNING id`,
     [input.name.trim(), input.phone, input.address.trim(), normalizeCep(input.cep), input.role.trim(), input.shiftStart, input.shiftEnd, input.scale,
-      (input.flexibleShift ? "[turno flexível] " : "") + input.availability, input.approvedAt, input.isDemo ?? false, input.lat ?? null, input.lon ?? null]);
+      (input.flexibleShift ? "[turno flexível] " : "") + input.availability, input.approvedAt, input.isDemo ?? false, input.lat ?? null, input.lon ?? null, input.city?.trim() || "Belo Horizonte"]);
   const id = r.rows[0].id;
   await audit(db, userId, "candidate.create", "candidate", id);
   return id;
@@ -59,8 +59,8 @@ const sameRole = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 
 /** Motor determinístico de encaminhamento. Nenhum candidato é rejeitado automaticamente: o RH decide. */
 export async function analyzeCandidate(db: Db, userId: number | null, candidateId: number): Promise<Analysis> {
-  const c = (await db.query<{ id: number; address: string; cep: string; lat: number | null; lon: number | null; role: string; shift_start: number; shift_end: number; availability: string }>(
-    "SELECT id, address, cep, lat, lon, role, shift_start, shift_end, availability FROM candidates WHERE id=$1", [candidateId])).rows[0];
+  const c = (await db.query<{ id: number; address: string; city: string; cep: string; lat: number | null; lon: number | null; role: string; shift_start: number; shift_end: number; availability: string }>(
+    "SELECT id, address, city, cep, lat, lon, role, shift_start, shift_end, availability FROM candidates WHERE id=$1", [candidateId])).rows[0];
   if (!c) throw new DomainError("Candidato não encontrado");
   const flexible = c.availability.startsWith("[turno flexível]");
 
@@ -68,7 +68,7 @@ export async function analyzeCandidate(db: Db, userId: number | null, candidateI
   let lat = c.lat, lon = c.lon;
   if (lat != null && lon != null) geo = { found: true, label: "Coordenadas informadas manualmente", provider: "manual" };
   else {
-    const g = await geocode(db, c.address, c.cep);
+    const g = await geocode(db, c.address, c.cep, c.city);
     geo = { found: g.found, label: g.label, provider: g.provider, error: g.error };
     if (g.found) { lat = g.lat!; lon = g.lon!; await db.query("UPDATE candidates SET lat=$1, lon=$2, geocode_label=$3 WHERE id=$4", [lat, lon, g.label, candidateId]); }
   }
@@ -157,12 +157,12 @@ export async function addToReserve(db: Db, userId: number | null, candidateId: n
 
 /** Confirma a admissão de um candidato encaminhado, reaproveitando endereço e trajeto já validados. */
 export async function hireReferred(db: Db, userId: number | null, candidateId: number, opts: { scale?: "5x2" | "6x1" | "12x36" | "custom"; customDays?: number | null; hiredAt?: string } = {}) {
-  const c = (await db.query<{ name: string; phone: string; address: string; cep: string; lat: number | null; lon: number | null; scale: string; referred_vacancy_id: number | null; status: string; analysis: Analysis | null; is_demo: boolean }>(
-    "SELECT name, phone, address, cep, lat, lon, scale, referred_vacancy_id, status, analysis, is_demo FROM candidates WHERE id=$1", [candidateId])).rows[0];
+  const c = (await db.query<{ name: string; phone: string; address: string; city: string; cep: string; lat: number | null; lon: number | null; scale: string; referred_vacancy_id: number | null; status: string; analysis: Analysis | null; is_demo: boolean }>(
+    "SELECT name, phone, address, city, cep, lat, lon, scale, referred_vacancy_id, status, analysis, is_demo FROM candidates WHERE id=$1", [candidateId])).rows[0];
   if (!c || c.status !== "referred" || !c.referred_vacancy_id) throw new DomainError("Candidato não está encaminhado para uma vaga");
   const opt = c.analysis?.options.find((o) => o.vacancies.some((v) => v.id === c.referred_vacancy_id));
   return admit(db, userId, {
-    vacancyId: c.referred_vacancy_id, name: c.name, phone: c.phone, address: c.address, cep: c.cep, lat: c.lat, lon: c.lon,
+    vacancyId: c.referred_vacancy_id, name: c.name, phone: c.phone, address: c.address, city: c.city, cep: c.cep, lat: c.lat, lon: c.lon,
     scale: (opts.scale ?? c.scale) as "6x1", customDays: opts.customDays, hiredAt: opts.hiredAt, candidateId, plan: opt?.plan ?? undefined, isDemo: c.is_demo,
   });
 }

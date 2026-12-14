@@ -56,7 +56,7 @@ export async function saveStationAction(input: StationInput & { lat?: number | n
     let { lat, lon } = input;
     let located = lat != null && lon != null;
     if (!located && input.address) {
-      const g = await geocode(db, input.address, input.cep);
+      const g = await geocode(db, input.address, input.cep, input.city);
       if (g.found) { lat = g.lat; lon = g.lon; located = true; }
     }
     const sid = await upsertStation(db, u.id, { ...input, cep: normalizeCep(input.cep), lat, lon }, id);
@@ -81,19 +81,19 @@ export async function closeVacancyAction(vacancyId: number) {
   }, ["/vagas"]);
 }
 
-export async function admitAction(input: { vacancyId: number; name: string; phone: string; address: string; cep: string; scale: "5x2" | "6x1" | "12x36" | "custom"; customDays?: number | null; hiredAt?: string }) {
+export async function admitAction(input: { vacancyId: number; name: string; phone: string; address: string; city?: string; cep: string; scale: "5x2" | "6x1" | "12x36" | "custom"; customDays?: number | null; hiredAt?: string }) {
   return act(async () => {
     const u = await requireUser(can.operate);
     if (input.name.trim().length < 3) throw new DomainError("Informe o nome do funcionário");
     const db = await getDb();
-    const g: { found: boolean; lat?: number; lon?: number } = input.address ? await geocode(db, input.address, input.cep) : { found: false };
+    const g: { found: boolean; lat?: number; lon?: number } = input.address ? await geocode(db, input.address, input.cep, input.city) : { found: false };
     const id = await admit(db, u.id, { ...input, cep: normalizeCep(input.cep), lat: g.found ? g.lat! : null, lon: g.found ? g.lon! : null });
     return { id, located: g.found };
   }, ["/vagas", "/vale-transporte"]);
 }
 
 /** Cadastro normal de funcionário pelo RH: usa uma vaga aberta compatível ou registra a posição no quadro. */
-export async function registerEmployeeAction(input: { stationId: number; role: string; shiftStart: number; shiftEnd: number; name: string; phone: string; address: string; cep: string; scale: "5x2" | "6x1" | "12x36" | "custom"; customDays?: number | null; hiredAt?: string }) {
+export async function registerEmployeeAction(input: { stationId: number; role: string; shiftStart: number; shiftEnd: number; name: string; phone: string; address: string; city?: string; cep: string; scale: "5x2" | "6x1" | "12x36" | "custom"; customDays?: number | null; hiredAt?: string }) {
   return act(async () => {
     const u = await requireUser(can.operate);
     if (input.name.trim().length < 3) throw new DomainError("Informe o nome completo do funcionário");
@@ -105,9 +105,9 @@ export async function registerEmployeeAction(input: { stationId: number; role: s
       [input.stationId, input.role.trim(), input.shiftStart, input.shiftEnd]);
     const created = !open.rows[0];
     const vacancyId = open.rows[0]?.id ?? await openVacancy(db, u.id, input.stationId, input.role, input.shiftStart, input.shiftEnd, "Criada no cadastro de funcionário");
-    const g: { found: boolean; lat?: number; lon?: number } = await geocode(db, input.address, input.cep);
+    const g: { found: boolean; lat?: number; lon?: number } = await geocode(db, input.address, input.cep, input.city);
     try {
-      const id = await admit(db, u.id, { vacancyId, name: input.name, phone: input.phone, address: input.address.trim(), cep: normalizeCep(input.cep),
+      const id = await admit(db, u.id, { vacancyId, name: input.name, phone: input.phone, address: input.address.trim(), city: input.city, cep: normalizeCep(input.cep),
         lat: g.found ? g.lat! : null, lon: g.found ? g.lon! : null, scale: input.scale, customDays: input.customDays, hiredAt: input.hiredAt });
       return { id, located: g.found, usedOpenVacancy: !created };
     } catch (e) {
@@ -121,7 +121,7 @@ export async function registerEmployeeAction(input: { stationId: number; role: s
 export async function setEmployeeLocationAction(employeeId: number, lat: number, lon: number) {
   return act(async () => {
     const u = await requireUser(can.operate);
-    if (!(lat < -19 && lat > -21 && lon < -43 && lon > -45)) throw new DomainError("Coordenadas fora da região de BH");
+    if (!(lat < -19 && lat > -21 && lon < -43 && lon > -45)) throw new DomainError("Coordenadas fora da região de BH e entorno");
     const db = await getDb();
     await db.query("UPDATE employees SET lat=$1, lon=$2, updated_at=now() WHERE id=$3", [lat, lon, employeeId]);
     const status = await recomputeEmployee(db, employeeId);
@@ -201,10 +201,10 @@ export async function analyzeAction(candidateId: number, coords?: { lat: number;
 export async function candidateAction(id: number) {
   return act(async () => {
     const u = await requireUser();
-    const r = await (await getDb()).query("SELECT id, name, phone, address, cep, role, shift_start, shift_end, scale, availability, approved_at, status, reserve_station_id, referred_vacancy_id, analysis, analyzed_at, is_demo, geocode_label FROM candidates WHERE id=$1", [id]);
+    const r = await (await getDb()).query("SELECT id, name, phone, address, city, cep, role, shift_start, shift_end, scale, availability, approved_at, status, reserve_station_id, referred_vacancy_id, analysis, analyzed_at, is_demo, geocode_label FROM candidates WHERE id=$1", [id]);
     const c = r.rows[0] as Record<string, unknown> | undefined;
     if (!c) throw new DomainError("Candidato não encontrado");
-    if (!can.viewPersonalData(u.role)) { c.phone = "•••"; c.address = "Restrito ao RH"; c.cep = ""; }
+    if (!can.viewPersonalData(u.role)) { c.phone = "•••"; c.address = "Restrito ao RH"; c.cep = ""; c.city = ""; }
     return c;
   });
 }
@@ -246,13 +246,13 @@ export async function vtDetailAction(employeeId: number) {
   return act(async () => {
     const u = await requireUser();
     const r = await (await getDb()).query<Record<string, unknown> & { plan: Record<string, unknown> }>(
-      `SELECT e.id, e.name, e.role, e.shift_start, e.shift_end, e.scale, e.custom_days, e.hired_at, e.address, e.cep, e.phone, e.is_demo, s.name AS station_name, s.address AS station_address,
+      `SELECT e.id, e.name, e.role, e.shift_start, e.shift_end, e.scale, e.custom_days, e.hired_at, e.address, e.city, e.cep, e.phone, e.is_demo, s.name AS station_name, s.address AS station_address,
         cp.status, cp.daily_cents, cp.plan, cp.exception_reason, cp.computed_at
        FROM employees e JOIN stations s ON s.id=e.station_id LEFT JOIN commute_plans cp ON cp.employee_id=e.id WHERE e.id=$1`, [employeeId]);
     const d = r.rows[0];
     if (!d) throw new DomainError("Funcionário não encontrado");
     if (!can.viewPersonalData(u.role)) {
-      d.address = "Restrito ao RH"; d.phone = "•••"; d.cep = "";
+      d.address = "Restrito ao RH"; d.phone = "•••"; d.cep = ""; d.city = "";
       // remove a coordenada exata da residência do mapa para perfis de consulta
       const strip = (dir: { journey?: { legs?: { fromName: string; fromLat: number; fromLon: number; toName: string; toLat: number; toLon: number }[] } }) =>
         dir?.journey?.legs?.forEach((l) => {
@@ -284,14 +284,14 @@ export async function setExceptionAction(employeeId: number, reason: string) {
     await audit(db, u.id, "vt.exception", "employee", employeeId, { reason: reason.trim() });
   }, ["/vale-transporte"]);
 }
-export async function updateEmployeeAction(employeeId: number, input: { address?: string; cep?: string; scale?: "5x2" | "6x1" | "12x36" | "custom"; customDays?: number | null }) {
+export async function updateEmployeeAction(employeeId: number, input: { address?: string; city?: string; cep?: string; scale?: "5x2" | "6x1" | "12x36" | "custom"; customDays?: number | null }) {
   return act(async () => {
     const u = await requireUser(can.operate);
     const db = await getDb();
     if (input.address !== undefined) {
-      const g = await geocode(db, input.address, input.cep ?? "");
-      await db.query("UPDATE employees SET address=$1, cep=$2, lat=$3, lon=$4, updated_at=now() WHERE id=$5",
-        [input.address, normalizeCep(input.cep ?? ""), g.found ? g.lat : null, g.found ? g.lon : null, employeeId]);
+      const g = await geocode(db, input.address, input.cep ?? "", input.city);
+      await db.query("UPDATE employees SET address=$1, cep=$2, lat=$3, lon=$4, city=$6, updated_at=now() WHERE id=$5",
+        [input.address, normalizeCep(input.cep ?? ""), g.found ? g.lat : null, g.found ? g.lon : null, employeeId, input.city?.trim() || "Belo Horizonte"]);
       await db.query("UPDATE commute_plans SET status='manual_review' WHERE employee_id=$1 AND status='exception'", [employeeId]);
     }
     if (input.scale) await db.query("UPDATE employees SET scale=$1, custom_days=$2, updated_at=now() WHERE id=$3", [input.scale, input.customDays ?? null, employeeId]);
@@ -304,10 +304,10 @@ export async function recomputeAllAction() {
   return act(async () => {
     const u = await requireUser(can.operate);
     const db = await getDb();
-    const ids = (await db.query<{ id: number; lat: number | null; address: string; cep: string }>("SELECT id, lat, address, cep FROM employees WHERE status='active'")).rows;
+    const ids = (await db.query<{ id: number; lat: number | null; address: string; city: string; cep: string }>("SELECT id, lat, address, city, cep FROM employees WHERE status='active'")).rows;
     for (const e of ids) {
       if (e.lat == null && e.address) {
-        const g = await geocode(db, e.address, e.cep);
+        const g = await geocode(db, e.address, e.cep, e.city);
         if (g.found) await db.query("UPDATE employees SET lat=$1, lon=$2 WHERE id=$3", [g.lat, g.lon, e.id]);
       }
       await recomputeEmployee(db, e.id);

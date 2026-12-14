@@ -1,14 +1,20 @@
-# Estado do projeto — 10/12/2026
+# Estado do projeto — 14/12/2026
 
-**Concluído (funcional e testado):** os 3 módulos; motor de transporte com GTFS oficial BHTRANS (v202612091910); política VT configurável; importação/exportação; autenticação e perfis; histórico; tela de configurações; scripts de atualização de dados e backup.
+**Concluído (funcional e testado):** os 3 módulos; motor de transporte com GTFS oficial BHTRANS (v202612091910); política VT configurável; importação/exportação; autenticação e perfis; histórico; tela de configurações; scripts de atualização de dados e backup; cadastro normal de funcionário pelo RH; **lista real dos 41 postos da Rede Flex** (`data/postos-rede-flex.csv`) com campo Cidade.
 
-**Testes:** 28 unitários/integração (vitest) + 2 E2E (Playwright: fluxo completo e controle de acesso) passando. `next build` ok.
+**Postos reais (fonte: lista enviada pelo cliente, site redeflexmg.com.br):** 41 unidades — BH 26, Contagem 5, Itaúna 5, Nova Lima 2, Betim 2, Juatuba 1.
+- 24 com localização exata pelo Cadastro Técnico Municipal de endereços da PBH (nov/2026, CC-BY); 2 exatas pelo número no OpenStreetMap; 11 aproximadas (só a rua — conferir); 4 sem localização (rodovias/sem número: Maquiné, Via Fernão Dias, Portal de Betim, Via Chalé) → informar no cadastro do posto.
+- Todos os 24 postos de BH com localização exata têm parada BHBus a ≤ 214 m.
+- 8 postos (Itaúna, Betim, 2 de Contagem) não têm parada BHBus a 1 km: VT fica em revisão manual até haver regra/dados para transporte desses municípios.
+
+**Testes:** 29 unitários/integração (vitest) + 3 E2E (Playwright) passando. Lint ok.
 
 **Bloqueios / dependem do cliente:**
-1. Planilha real (importador pronto: postos/vagas e funcionários).
+1. Funcionários reais: cadastrados pelo RH no formulário (ou planilha).
 2. Confirmar política VT e regras de integração (valor do complemento 2026; nº de integrações).
-3. Linhas metropolitanas (ÓTIMO): sem GTFS oficial aberto → revisão manual até haver fonte.
-4. 28 linhas municipais sem tarifa no GTFS → custo "pendente" quando usadas.
-5. Hospedagem (custo) e credenciais de produção.
+3. Postos e funcionários fora de BH: qual cartão/regra vale em Itaúna, Betim, Contagem, Juatuba e Nova Lima (ônibus municipais locais e metropolitanos não têm GTFS oficial aberto).
+4. Confirmar localização dos 15 postos aproximados/sem localização.
+5. 28 linhas municipais sem tarifa no GTFS → custo "pendente" quando usadas.
+6. Hospedagem (custo) e credenciais de produção.
 
 **Como rodar:** ver README.md.

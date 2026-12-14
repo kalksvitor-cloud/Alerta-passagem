@@ -7,6 +7,8 @@ Quadro de vagas, contratação inteligente e vale-transporte para a rede de 40 p
 npm install
 npm run transit:update        # baixa o GTFS oficial BHTRANS (~50 MB) e gera o índice de rotas
 npm run seed:demo             # opcional: dados FICTÍCIOS de demonstração (imprime a senha dos usuários demo)
+npm run demo:clear -- --sim   # remove os dados fictícios (sem --sim só mostra o que seria removido)
+npm run postos:import -- data/postos-rede-flex.csv --sim   # carrega os 41 postos reais (sem --sim só valida)
 npm run dev                   # http://localhost:3000
 ```
 Sem seed, o primeiro administrador é criado a partir de `ADMIN_EMAIL` e `ADMIN_PASSWORD` (ver `.env.example`).

@@ -36,6 +36,21 @@ describe("importação de planilha", () => {
     expect((await db.query("SELECT 1 FROM stations")).rows).toHaveLength(2);
   });
 
+  it("planilha real de postos (data/postos-rede-flex.csv): 41 postos, cidade e coordenadas", async () => {
+    const fs = await import("node:fs");
+    const db = await openDb({ memory: true });
+    const p = await parseUpload("postos-rede-flex.csv", fs.readFileSync("data/postos-rede-flex.csv"));
+    expect(p.guess.postos.city).toBe("Cidade");
+    const rep = await commitImport(db, null, "postos", p.rows, p.guess.postos, false);
+    expect(rep.errors).toEqual([]);
+    expect(rep.created).toBe(41);
+    const byCity = (await db.query<{ city: string; n: number }>("SELECT city, count(*)::int AS n FROM stations GROUP BY city ORDER BY city")).rows;
+    expect(Object.fromEntries(byCity.map((r) => [r.city, r.n]))).toEqual({ "Belo Horizonte": 26, Betim: 2, Contagem: 5, "Itaúna": 5, Juatuba: 1, "Nova Lima": 2 });
+    // sem localização confiável fica sem coordenadas (nunca um ponto inventado)
+    expect((await db.query("SELECT 1 FROM stations WHERE lat IS NULL")).rows).toHaveLength(4);
+    expect((await db.query("SELECT 1 FROM stations WHERE is_demo")).rows).toHaveLength(0);
+  });
+
   it("XLSX de funcionários: posto inexistente e duplicados detectados", async () => {
     const db = await openDb({ memory: true });
     await db.query("INSERT INTO stations (name) VALUES ('Posto X Teste')");

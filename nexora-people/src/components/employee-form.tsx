@@ -4,14 +4,14 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, MapPin } from "lucide-react";
 import { registerEmployeeAction, setEmployeeLocationAction } from "@/app/actions";
 import { Field, Modal, Notice, Spinner, useAction } from "./ui";
-import { RoleInput, ShiftPicker } from "./forms";
+import { CityInput, RoleInput, ShiftPicker } from "./forms";
 
 type Scale = "5x2" | "6x1" | "12x36" | "custom";
 
 /** Cadastro normal de funcionário, feito pelo RH. O endereço digitado aqui alimenta o cálculo do vale-transporte. */
 export function EmployeeForm({ stations, stationId, onClose, onDone }: { stations: { id: number; name: string }[]; stationId?: number; onClose: () => void; onDone?: () => void }) {
   const router = useRouter();
-  const blank = { stationId: stationId ?? stations[0]?.id ?? 0, name: "", phone: "", address: "", cep: "", role: "Frentista", shiftStart: 360, shiftEnd: 840, scale: "6x1" as Scale, customDays: 22, hiredAt: new Date().toISOString().slice(0, 10) };
+  const blank = { stationId: stationId ?? stations[0]?.id ?? 0, name: "", phone: "", address: "", city: "Belo Horizonte", cep: "", role: "Frentista", shiftStart: 360, shiftEnd: 840, scale: "6x1" as Scale, customDays: 22, hiredAt: new Date().toISOString().slice(0, 10) };
   const [f, setF] = useState(blank);
   const [saved, setSaved] = useState<null | { id: number; located: boolean; name: string }>(null);
   const [coords, setCoords] = useState("");
@@ -55,7 +55,7 @@ export function EmployeeForm({ stations, stationId, onClose, onDone }: { station
         <Field label="Data de admissão"><input className="input" type="date" value={f.hiredAt} onChange={set("hiredAt")} /></Field>
         <Field label="Endereço residencial" className="col-span-2" hint="Rua, número e bairro — usado para calcular o trajeto e o vale-transporte."><input className="input" value={f.address} onChange={set("address")} placeholder="Rua Exemplo, 123 - Bairro" /></Field>
         <Field label="CEP"><input className="input" value={f.cep} onChange={set("cep")} inputMode="numeric" placeholder="00000-000" /></Field>
-        <Field label="Cidade" hint="Região metropolitana de BH"><input className="input" value="Belo Horizonte / RMBH" disabled /></Field>
+        <CityInput value={f.city} onChange={(city) => setF({ ...f, city })} />
         <div className="col-span-2 mt-1 border-t border-line pt-3 kicker flex items-center gap-1.5"><MapPin className="size-3.5" />Lotação</div>
         <Field label="Posto" className="col-span-2">
           <select className="input" value={f.stationId} onChange={set("stationId")}>

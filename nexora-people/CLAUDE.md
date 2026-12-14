@@ -1,11 +1,12 @@
 # Nexora People — guia para agentes
 
-Sistema de RH para 40 postos de BH: **Quadro de vagas**, **Contratação inteligente**, **Vale-transporte**. Só esses 3 módulos (não é ERP).
+Sistema de RH para os 41 postos da Rede Flex (BH, Contagem, Betim, Nova Lima, Itaúna, Juatuba): **Quadro de vagas**, **Contratação inteligente**, **Vale-transporte**. Só esses 3 módulos (não é ERP).
 
 ## Comandos
-- `npm run dev` · `npm run build` · `npm test` (vitest, 28 testes) · `npm run test:e2e` (Playwright, sobe servidor próprio)
+- `npm run dev` · `npm run build` · `npm test` (vitest, 29 testes) · `npm run test:e2e` (Playwright, sobe servidor próprio)
 - `npm run transit:update` — baixa GTFS oficial BHTRANS e gera `data/transit/` (obrigatório antes de usar)
-- `npm run seed:demo` — dados FICTÍCIOS (is_demo=true); `npm run backup`
+- `npm run seed:demo` — dados FICTÍCIOS (is_demo=true); `npm run demo:clear -- --sim` remove; `npm run backup`
+- `npm run postos:import -- data/postos-rede-flex.csv [--sim]` — 41 postos reais (sem `--sim` só valida)
 
 ## Mapa
 - `src/lib/transit/` — rede GTFS (`network.ts`), roteador RAPTOR (`raptor.ts`), política VT + tarifas (`policy.ts`), ida/volta por turno (`planner.ts`). Puro, sem banco.
