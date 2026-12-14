@@ -92,6 +92,44 @@ export async function admitAction(input: { vacancyId: number; name: string; phon
   }, ["/vagas", "/vale-transporte"]);
 }
 
+/** Cadastro normal de funcionário pelo RH: usa uma vaga aberta compatível ou registra a posição no quadro. */
+export async function registerEmployeeAction(input: { stationId: number; role: string; shiftStart: number; shiftEnd: number; name: string; phone: string; address: string; cep: string; scale: "5x2" | "6x1" | "12x36" | "custom"; customDays?: number | null; hiredAt?: string }) {
+  return act(async () => {
+    const u = await requireUser(can.operate);
+    if (input.name.trim().length < 3) throw new DomainError("Informe o nome completo do funcionário");
+    if (input.address.trim().length < 5) throw new DomainError("Informe o endereço residencial (rua, número e bairro)");
+    if (!input.role.trim()) throw new DomainError("Informe o cargo");
+    const db = await getDb();
+    const open = await db.query<{ id: number }>(
+      "SELECT id FROM vacancies WHERE station_id=$1 AND status='open' AND lower(role)=lower($2) AND shift_start=$3 AND shift_end=$4 ORDER BY opened_at LIMIT 1",
+      [input.stationId, input.role.trim(), input.shiftStart, input.shiftEnd]);
+    const created = !open.rows[0];
+    const vacancyId = open.rows[0]?.id ?? await openVacancy(db, u.id, input.stationId, input.role, input.shiftStart, input.shiftEnd, "Criada no cadastro de funcionário");
+    const g: { found: boolean; lat?: number; lon?: number } = await geocode(db, input.address, input.cep);
+    try {
+      const id = await admit(db, u.id, { vacancyId, name: input.name, phone: input.phone, address: input.address.trim(), cep: normalizeCep(input.cep),
+        lat: g.found ? g.lat! : null, lon: g.found ? g.lon! : null, scale: input.scale, customDays: input.customDays, hiredAt: input.hiredAt });
+      return { id, located: g.found, usedOpenVacancy: !created };
+    } catch (e) {
+      if (created) await db.query("UPDATE vacancies SET status='closed', closed_at=now() WHERE id=$1 AND status='open'", [vacancyId]);
+      throw e;
+    }
+  }, ["/vagas", "/vale-transporte"]);
+}
+
+/** Localização manual da residência quando o endereço não é encontrado no mapa. */
+export async function setEmployeeLocationAction(employeeId: number, lat: number, lon: number) {
+  return act(async () => {
+    const u = await requireUser(can.operate);
+    if (!(lat < -19 && lat > -21 && lon < -43 && lon > -45)) throw new DomainError("Coordenadas fora da região de BH");
+    const db = await getDb();
+    await db.query("UPDATE employees SET lat=$1, lon=$2, updated_at=now() WHERE id=$3", [lat, lon, employeeId]);
+    const status = await recomputeEmployee(db, employeeId);
+    await audit(db, u.id, "employee.manual_location", "employee", employeeId);
+    return status;
+  }, ["/vale-transporte", "/vagas"]);
+}
+
 export async function dismissAction(employeeId: number, opts: { date?: string; reason?: string; reopenVacancy: boolean }) {
   return act(async () => {
     const u = await requireUser(can.operate);

@@ -88,3 +88,29 @@ test("controle de acesso: perfil financeiro não opera nem vê dados pessoais", 
   await page.goto("/configuracoes");
   await page.waitForURL("**/vagas");
 });
+
+test("cadastro normal de funcionário pelo RH: endereço → vale-transporte", async ({ page }) => {
+  await login(page, "admin@e2e.test", "SenhaE2E12345");
+  if (await page.getByText("Nenhum posto cadastrado").isVisible()) {
+    await page.getByRole("button", { name: "Novo posto" }).first().click();
+    const m = page.getByRole("dialog");
+    await m.getByLabel("Nome do posto").fill("Posto E2E Centro");
+    await m.getByLabel("Latitude (opcional)").fill("-19.9191");
+    await m.getByLabel("Longitude (opcional)").fill("-43.9386");
+    await m.getByRole("button", { name: "Salvar" }).click();
+    await expect(page.getByText("Posto cadastrado")).toBeVisible();
+  }
+  await page.getByRole("button", { name: "Cadastrar funcionário" }).click();
+  const m = page.getByRole("dialog");
+  await m.getByLabel("Nome completo").fill("Funcionária Cadastro E2E");
+  await m.getByLabel("Endereço residencial").fill("Endereço fictício de teste 200");
+  await m.getByRole("button", { name: "Salvar", exact: true }).click();
+  // geocodificação desativada no teste → pede localização manual
+  await expect(page.getByText("Endereço não encontrado no mapa")).toBeVisible();
+  await page.getByLabel("Latitude, longitude").fill("-19.9766, -44.0142");
+  await page.getByRole("button", { name: "Salvar localização" }).click();
+  await expect(page.getByText(/Localização salva/)).toBeVisible();
+  await page.goto("/vale-transporte");
+  const row = page.locator("tr", { hasText: "Funcionária Cadastro E2E" });
+  await expect(row.getByText("Validado")).toBeVisible();
+});

@@ -5,7 +5,7 @@ import { Bus, Download, FileText, RefreshCw, Search, ShieldCheck } from "lucide-
 import type { VtRow } from "@/lib/services/vt";
 import type { CommutePlan } from "@/lib/transit/planner";
 import { brl, dateBR, shiftLabel } from "@/lib/format";
-import { recomputeAllAction, setAdjustmentAction, setExceptionAction, updateEmployeeAction, vtDetailAction } from "@/app/actions";
+import { recomputeAllAction, setAdjustmentAction, setEmployeeLocationAction, setExceptionAction, updateEmployeeAction, vtDetailAction } from "@/app/actions";
 import { PageHeader } from "./shell";
 import { Badge, cx, EmptyState, Field, Kpi, Modal, Notice, Sheet, Spinner, useAction } from "./ui";
 import { PlanDetail } from "./journey";
@@ -96,7 +96,7 @@ type Detail = { id: number; name: string; role: string; shift_start: number; shi
 function VtSheet({ id, month, row, canOperate, onClose }: { id: number; month: string; row: VtRow; canOperate: boolean; onClose: () => void }) {
   const router = useRouter();
   const [d, setD] = useState<Detail | null>(null);
-  const [modal, setModal] = useState<null | "adjust" | "exception" | "edit">(null);
+  const [modal, setModal] = useState<null | "adjust" | "exception" | "edit" | "locate">(null);
   const load = useCallback(async () => { const r = await vtDetailAction(id); if (r.ok) setD(r.data as unknown as Detail); }, [id]);
   useEffect(() => { load(); }, [load]);
   const after = () => { load(); router.refresh(); };
@@ -106,6 +106,7 @@ function VtSheet({ id, month, row, canOperate, onClose }: { id: number; month: s
       subtitle={d && `${d.station_name} · ${d.role} · ${shiftLabel(d.shift_start, d.shift_end)} · escala ${d.scale} · admitido em ${dateBR(d.hired_at)}`}
       footer={d && <>
         <a className="btn-ghost mr-auto" href={`/api/export/instrucoes/${d.id}`} target="_blank" rel="noreferrer"><FileText className="size-4" />Instruções de deslocamento</a>
+        {canOperate && d.status === "manual_review" && <button className="btn-secondary" onClick={() => setModal("locate")}>Informar localização</button>}
         {canOperate && <button className="btn-secondary" onClick={() => setModal("edit")}>Endereço / escala</button>}
         {canOperate && <button className="btn-secondary" onClick={() => setModal("adjust")}>Ajustar dias do mês</button>}
         {canOperate && d.status !== "validated" && d.status !== "exception" && <button className="btn-primary" onClick={() => setModal("exception")}><ShieldCheck className="size-4" />Registrar exceção</button>}
@@ -126,6 +127,7 @@ function VtSheet({ id, month, row, canOperate, onClose }: { id: number; month: s
       {d && modal === "adjust" && <AdjustModal id={id} month={month} row={row} onClose={() => setModal(null)} onDone={after} />}
       {d && modal === "exception" && <ExceptionModal id={id} onClose={() => setModal(null)} onDone={after} />}
       {d && modal === "edit" && <EditModal d={d} onClose={() => setModal(null)} onDone={after} />}
+      {d && modal === "locate" && <LocateModal id={id} onClose={() => setModal(null)} onDone={after} />}
     </Sheet>
   );
 }
@@ -180,6 +182,18 @@ function EditModal({ d, onClose, onDone }: { d: Detail; onClose: () => void; onD
         <Field label="Escala"><select className="input" value={scale} onChange={(e) => setScale(e.target.value as "custom")}><option>6x1</option><option>5x2</option><option>12x36</option><option value="custom">Personalizada</option></select></Field>
         {scale === "custom" && <Field label="Dias por mês"><input className="input" type="number" min={1} max={31} value={custom} onChange={(e) => setCustom(Number(e.target.value))} /></Field>}
       </div>
+    </Modal>
+  );
+}
+
+function LocateModal({ id, onClose, onDone }: { id: number; onClose: () => void; onDone: () => void }) {
+  const [v, setV] = useState("");
+  const p = v.split(/[,;\s]+/).map(Number).filter((x) => Number.isFinite(x));
+  const { run, pending } = useAction();
+  return (
+    <Modal open onClose={onClose} title="Informar localização da residência" footer={<><button className="btn-secondary" onClick={onClose}>Cancelar</button>
+      <button className="btn-primary" disabled={p.length !== 2 || pending} onClick={async () => { if (await run(() => setEmployeeLocationAction(id, p[0], p[1]), "Localização salva e trajeto recalculado")) { onDone(); onClose(); } }}>{pending && <Spinner />}Salvar e recalcular</button></>}>
+      <Field label="Latitude, longitude" hint="Use quando o endereço não é encontrado no mapa. No Google Maps, clique com o botão direito sobre a casa e copie as coordenadas."><input className="input" value={v} onChange={(e) => setV(e.target.value)} placeholder="-19.9191, -43.9386" autoFocus /></Field>
     </Modal>
   );
 }

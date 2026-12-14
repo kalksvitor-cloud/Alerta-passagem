@@ -11,6 +11,7 @@ import { PageHeader } from "./shell";
 import { Badge, cx, EmptyState, Field, Kpi, Modal, Notice, Sheet, Spinner, useAction } from "./ui";
 import { RoleInput, ShiftPicker } from "./forms";
 import { ImportWizard } from "./importer";
+import { EmployeeForm } from "./employee-form";
 
 type Detail = {
   station: StationRow;
@@ -32,6 +33,7 @@ export function BoardClient({ kpis, stations, canOperate }: { kpis: { stations: 
   const [selected, setSelected] = useState<number | null>(null);
   const [editing, setEditing] = useState<StationRow | "new" | null>(null);
   const [importing, setImporting] = useState(false);
+  const [registering, setRegistering] = useState(false);
   const rows = useMemo(() => {
     const t = q.trim().toLowerCase();
     return stations.filter((s) => (!t || `${s.name} ${s.neighborhood} ${s.code ?? ""}`.toLowerCase().includes(t))
@@ -45,7 +47,8 @@ export function BoardClient({ kpis, stations, canOperate }: { kpis: { stations: 
         actions={<>
           <a className="btn-secondary" href="/api/export/quadro"><Download className="size-4" /> Exportar</a>
           {canOperate && <button className="btn-secondary" onClick={() => setImporting(true)}><Upload className="size-4" /> Importar planilha</button>}
-          {canOperate && <button className="btn-primary" onClick={() => setEditing("new")}><Plus className="size-4" /> Novo posto</button>}
+          {canOperate && <button className="btn-secondary" onClick={() => setEditing("new")}><Plus className="size-4" /> Novo posto</button>}
+          {canOperate && stations.length > 0 && <button className="btn-primary" onClick={() => setRegistering(true)}><UserPlus className="size-4" /> Cadastrar funcionário</button>}
         </>} />
       {demo && <div className="mb-4"><Notice tone="warn" title="Ambiente com dados fictícios de demonstração">Postos, funcionários e candidatos marcados como DEMO não representam dados reais do cliente.</Notice></div>}
 
@@ -107,6 +110,7 @@ export function BoardClient({ kpis, stations, canOperate }: { kpis: { stations: 
       {selected != null && <StationSheet id={selected} onClose={() => setSelected(null)} canOperate={canOperate} onEdit={(s) => setEditing(s)} />}
       {editing && <StationForm station={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
       {importing && <ImportWizard onClose={() => setImporting(false)} />}
+      {registering && <EmployeeForm stations={stations} onClose={() => setRegistering(false)} />}
     </>
   );
 }
@@ -142,6 +146,7 @@ function StationSheet({ id, onClose, canOperate, onEdit }: { id: number; onClose
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<"vagas" | "funcionarios" | "reservas">("vagas");
+  const [registerHere, setRegisterHere] = useState(false);
   const [modal, setModal] = useState<null | { kind: "open" } | { kind: "admit"; vacancy: Detail["vacancies"][number] } | { kind: "dismiss"; emp: Detail["employees"][number] } | { kind: "transfer"; emp: Detail["employees"][number] }>(null);
   const { run } = useAction();
   const load = useCallback(async () => {
@@ -173,7 +178,8 @@ function StationSheet({ id, onClose, canOperate, onEdit }: { id: number; onClose
           </div>
           {canOperate && (
             <div className="flex flex-wrap gap-2">
-              <button className="btn-primary btn-sm" onClick={() => setModal({ kind: "open" })}><Plus className="size-4" />Abrir vaga</button>
+              <button className="btn-primary btn-sm" onClick={() => setRegisterHere(true)}><UserPlus className="size-4" />Cadastrar funcionário</button>
+              <button className="btn-secondary btn-sm" onClick={() => setModal({ kind: "open" })}><Plus className="size-4" />Abrir vaga</button>
               <button className="btn-secondary btn-sm" onClick={() => onEdit(d.station)}><Pencil className="size-3.5" />Editar posto</button>
             </div>
           )}
@@ -232,6 +238,7 @@ function StationSheet({ id, onClose, canOperate, onEdit }: { id: number; onClose
           ) : <EmptyState icon={<Users className="size-5" />} title="Sem reservas para este posto" text="Candidatos com trajeto compatível e sem vaga disponível podem ser incluídos como reserva na Contratação inteligente." />)}
         </div>
       )}
+      {d && registerHere && <EmployeeForm stations={[d.station]} stationId={d.station.id} onClose={() => setRegisterHere(false)} onDone={refresh} />}
       {d && modal?.kind === "open" && <OpenVacancyModal stationId={id} onClose={() => setModal(null)} onDone={refresh} />}
       {d && modal?.kind === "admit" && <AdmitModal vacancy={modal.vacancy} onClose={() => setModal(null)} onDone={refresh} />}
       {d && modal?.kind === "dismiss" && <DismissModal emp={modal.emp} stationId={id} onClose={() => setModal(null)} onDone={refresh} />}
