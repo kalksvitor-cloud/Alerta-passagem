@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Simulação da loja</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Helvetica Neue", Arial, sans-serif; background: #e9e9ee; color: #222; padding: 24px; display: flex; gap: 24px; align-items: flex-start; }
+  .tela { width: 390px; background: #f5f5f5; border-radius: 28px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.15); }
+  .status { height: 34px; background: #fff; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: 13px; font-weight: 600; }
+  .aviso { background: #fff7d6; color: #7a5b00; font-size: 11px; text-align: center; padding: 5px; }
+  /* cabeçalho da loja */
+  .topo { background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; padding: 16px; }
+  .busca { background: rgba(255,255,255,.95); border-radius: 6px; padding: 8px 12px; color: #888; font-size: 13px; margin-bottom: 14px; }
+  .perfil { display: flex; gap: 12px; align-items: center; }
+  .logo { width: 58px; height: 58px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; border: 3px solid #fde68a; }
+  .perfil h1 { font-size: 17px; }
+  .perfil p { font-size: 12px; opacity: .9; margin-top: 2px; }
+  .seguir { margin-left: auto; border: 1px solid #fff; border-radius: 4px; padding: 5px 12px; font-size: 12px; font-weight: 600; }
+  .abas { display: flex; background: #fff; font-size: 13px; }
+  .abas div { flex: 1; text-align: center; padding: 11px 0; color: #666; }
+  .abas .on { color: #0f766e; border-bottom: 2px solid #0f766e; font-weight: 700; }
+  /* banner */
+  .banner { margin: 10px; border-radius: 10px; background: linear-gradient(120deg, #fb7185, #f59e0b); color: #fff; padding: 16px; position: relative; overflow: hidden; height: 120px; }
+  .banner h2 { font-size: 21px; line-height: 1.15; width: 62%; }
+  .banner p { font-size: 12px; margin-top: 6px; width: 60%; }
+  .banner .arte { position: absolute; right: -6px; top: 8px; }
+  .titulo-sec { font-size: 14px; font-weight: 700; padding: 10px 12px 4px; display: flex; justify-content: space-between; }
+  .titulo-sec span { color: #0f766e; font-weight: 500; font-size: 12px; }
+  /* grade de produtos */
+  .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 8px 14px; }
+  .card { background: #fff; border-radius: 4px; overflow: hidden; }
+  .foto { height: 150px; display: flex; align-items: center; justify-content: center; position: relative; }
+  .selo { z-index: 2; position: absolute; top: 6px; left: 6px; background: #dc2626; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 3px; }
+  .selo.verde { background: #0f766e; }
+  .info { padding: 7px 8px 9px; }
+  .nome { font-size: 12px; line-height: 1.3; height: 31px; overflow: hidden; }
+  .preco { color: #dc2626; font-size: 16px; font-weight: 700; margin-top: 5px; }
+  .preco small { font-size: 11px; }
+  .par { font-size: 11px; color: #0f766e; font-weight: 600; margin-top: 1px; }
+  .tag { display: inline-block; font-size: 10px; border: 1px solid #0f766e; color: #0f766e; padding: 0 4px; border-radius: 2px; margin-top: 5px; }
+  /* página de produto */
+  .galeria { height: 330px; background: #fef3c7; display: flex; align-items: center; justify-content: center; position: relative; }
+  .contador { position: absolute; right: 12px; bottom: 10px; background: rgba(0,0,0,.45); color: #fff; font-size: 11px; padding: 2px 8px; border-radius: 10px; }
+  .bloco { background: #fff; padding: 12px; margin-bottom: 8px; }
+  .bloco .preco { font-size: 24px; margin: 0; }
+  .bloco h3 { font-size: 15px; margin-top: 6px; line-height: 1.3; }
+  .linha { font-size: 12px; color: #555; margin-top: 6px; }
+  .rotulo { font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  .opcoes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .op { border: 1px solid #ddd; border-radius: 3px; font-size: 12px; padding: 5px 9px; display: flex; align-items: center; gap: 5px; }
+  .op.on { border-color: #0f766e; color: #0f766e; background: #f0fdfa; }
+  .bola { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+  .kits { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .kit { border: 1px solid #ddd; border-radius: 4px; padding: 7px 4px; text-align: center; font-size: 11px; }
+  .kit b { display: block; font-size: 13px; color: #dc2626; margin-top: 2px; }
+  .kit.on { border: 2px solid #0f766e; background: #f0fdfa; }
+  .desc { font-size: 12px; line-height: 1.55; color: #333; }
+  .barra { display: flex; height: 52px; }
+  .barra div { display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; }
+  .barra .chat { flex: 1; background: #fff; color: #0f766e; }
+  .barra .carr { flex: 1.3; background: #ccfbf1; color: #0f766e; }
+  .barra .comp { flex: 1.6; background: #0f766e; color: #fff; }
+  /* tabela de lucro */
+  .painel { width: 560px; background: #fff; border-radius: 14px; padding: 22px; box-shadow: 0 6px 24px rgba(0,0,0,.15); }
+  .painel h2 { font-size: 19px; }
+  .painel .sub { font-size: 12px; color: #666; margin: 4px 0 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; background: #0f766e; color: #fff; padding: 8px; font-size: 12px; }
+  th.n, td.n { text-align: right; }
+  td { padding: 8px; border-bottom: 1px solid #eee; }
+  tr:nth-child(even) td { background: #f8fafc; }
+  td.lucro { color: #15803d; font-weight: 700; }
+  .grupo td { background: #f0fdfa !important; font-weight: 700; color: #0f766e; font-size: 12px; }
+  .nota { font-size: 11px; color: #666; margin-top: 12px; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<!-- TELA 1: página da loja -->
+<div class="tela" id="tela-loja">
+  <div class="status"><span>9:41</span><span>●●● 5G 🔋</span></div>
+  <div class="aviso">SIMULAÇÃO, layout ilustrativo</div>
+  <div class="topo">
+    <div class="busca">🔍 Buscar nesta loja</div>
+    <div class="perfil">
+      <div class="logo" data-svg="logo"></div>
+      <div>
+        <h1>Calques Personalizados</h1>
+        <p>Chinelos lisos e personalizados · Envio em até 2 dias úteis</p>
+      </div>
+      <div class="seguir">+ Seguir</div>
+    </div>
+  </div>
+  <div class="abas"><div class="on">Loja</div><div>Produtos</div><div>Kits</div><div>Atacado</div></div>
+
+  <div class="banner">
+    <h2>Leve mais, pague menos por par</h2>
+    <p>Kits a partir de R$ 10,98 o par. Ideal pra família, festa e presente.</p>
+    <div class="arte" data-pares="#fde68a,#ffffff,#0f766e" data-w="150"></div>
+  </div>
+
+  <div class="titulo-sec">Mais procurados <span>Ver tudo ›</span></div>
+  <div class="grade">
+    <div class="card">
+      <div class="foto" style="background:#ecfeff"><span class="selo verde">PERSONALIZE</span><div data-pares="#ffffff" data-texto="ANA" data-w="120"></div></div>
+      <div class="info"><div class="nome">Chinelo Personalizado com Nome ou Frase</div><div class="preco"><small>R$</small> 19,90</div><span class="tag">Você escolhe o texto</span></div>
+    </div>
+    <div class="card">
+      <div class="foto" style="background:#fef9c3"><div data-pares="#2563eb" data-w="120"></div></div>
+      <div class="info"><div class="nome">Chinelo Liso Confortável Unissex, 8 cores</div><div class="preco"><small>R$</small> 15,90</div><span class="tag">33/34 ao 43/44</span></div>
+    </div>
+    <div class="card">
+      <div class="foto" style="background:#fce7f3"><span class="selo">KIT 2</span><div data-pares="#ec4899,#111827" data-w="140"></div></div>
+      <div class="info"><div class="nome">Kit 2 Chinelos Lisos, cores à sua escolha</div><div class="preco"><small>R$</small> 27,90</div><div class="par">R$ 13,95 o par</div></div>
+    </div>
+    <div class="card">
+      <div class="foto" style="background:#dcfce7"><span class="selo">KIT 3</span><div data-pares="#16a34a,#f59e0b,#ffffff" data-w="150"></div></div>
+      <div class="info"><div class="nome">Kit 3 Chinelos Lisos Família</div><div class="preco"><small>R$</small> 37,90</div><div class="par">R$ 12,63 o par</div></div>
+    </div>
+    <div class="card">
+      <div class="foto" style="background:#ffe4e6"><span class="selo verde">CASAL</span><div data-pares="#ffffff,#ffffff" data-texto="ELE|ELA" data-w="140"></div></div>
+      <div class="info"><div class="nome">Kit Casal Personalizado, 2 pares com nome</div><div class="preco"><small>R$</small> 34,90</div><div class="par">R$ 17,45 o par</div></div>
+    </div>
+    <div class="card">
+      <div class="foto" style="background:#e0e7ff"><span class="selo">KIT 5</span><div data-pares="#ef4444,#2563eb,#16a34a,#f59e0b,#111827" data-w="160"></div></div>
+      <div class="info"><div class="nome">Kit 5 Chinelos Lisos Sortidos</div><div class="preco"><small>R$</small> 54,90</div><div class="par">R$ 10,98 o par</div></div>
+    </div>
+  </div>
+
+  <div class="titulo-sec">Festas e eventos <span>Ver tudo ›</span></div>
+  <div class="grade">
+    <div class="card">
+      <div class="foto" style="background:#fdf4ff"><span class="selo">50 PARES</span><div data-pares="#ffffff,#ffffff,#ffffff" data-texto="15 ANOS|JÚLIA|15 ANOS" data-w="160"></div></div>
+      <div class="info"><div class="nome">50 Chinelos Personalizados Casamento / 15 Anos</div><div class="preco"><small>R$</small> 559,90</div><div class="par">R$ 11,20 o par</div></div>
+    </div>
+    <div class="card">
+      <div class="foto" style="background:#f1f5f9"><span class="selo">50 PARES</span><div data-pares="#f8fafc,#fde68a,#f8fafc" data-w="160"></div></div>
+      <div class="info"><div class="nome">50 Chinelos Lisos para Festa, cores à escolha</div><div class="preco"><small>R$</small> 499,90</div><div class="par">R$ 10,00 o par</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TELA 2: anúncio do kit -->
+<div class="tela" id="tela-produto">
+  <div class="status"><span>9:41</span><span>●●● 5G 🔋</span></div>
+  <div class="aviso">SIMULAÇÃO, layout ilustrativo</div>
+  <div class="galeria"><div data-pares="#16a34a,#f59e0b,#ffffff" data-w="300"></div><span class="contador">1/6</span></div>
+  <div class="bloco">
+    <div class="preco">R$ 37,90</div>
+    <div class="par">R$ 12,63 o par · economize R$ 9,80 vs. comprar 3 avulsos</div>
+    <h3>Kit 3 Chinelos Lisos Família Unissex Confortável, Escolha as Cores e Tamanhos</h3>
+    <div class="linha">🚚 Envio em até 2 dias úteis · Frete calculado no carrinho</div>
+    <div class="linha">⭐ Loja nova, seja um dos primeiros a avaliar</div>
+  </div>
+  <div class="bloco">
+    <div class="rotulo">Escolha o kit</div>
+    <div class="kits">
+      <div class="kit">1 par<b>R$ 15,90</b></div>
+      <div class="kit">2 pares<b>R$ 27,90</b></div>
+      <div class="kit on">3 pares<b>R$ 37,90</b></div>
+      <div class="kit">5 pares<b>R$ 54,90</b></div>
+      <div class="kit">50 pares<b>R$ 499,90</b></div>
+      <div class="kit">Personalizado<b>R$ 19,90</b></div>
+    </div>
+  </div>
+  <div class="bloco">
+    <div class="rotulo">Cores (escolha 3)</div>
+    <div class="opcoes">
+      <div class="op on"><span class="bola" style="background:#16a34a"></span>Verde</div>
+      <div class="op on"><span class="bola" style="background:#f59e0b"></span>Amarelo</div>
+      <div class="op on"><span class="bola" style="background:#fff;border:1px solid #ccc"></span>Branco</div>
+      <div class="op"><span class="bola" style="background:#111827"></span>Preto</div>
+      <div class="op"><span class="bola" style="background:#2563eb"></span>Azul</div>
+      <div class="op"><span class="bola" style="background:#ec4899"></span>Rosa</div>
+      <div class="op"><span class="bola" style="background:#ef4444"></span>Vermelho</div>
+    </div>
+    <div class="rotulo" style="margin-top:12px">Tamanho</div>
+    <div class="opcoes">
+      <div class="op">33/34</div><div class="op">35/36</div><div class="op on">37/38</div><div class="op">39/40</div><div class="op">41/42</div><div class="op">43/44</div>
+    </div>
+  </div>
+  <div class="bloco">
+    <div class="rotulo">Descrição</div>
+    <div class="desc">
+      ✅ 3 pares de chinelo liso, você escolhe as cores<br>
+      ✅ Borracha macia e tira resistente<br>
+      ✅ Ideal pra família, piscina, praia e casa<br>
+      ✅ Quer com nome? Veja o Chinelo Personalizado na loja<br>
+      📦 Mais de 50 pares? Temos kits de festa com preço especial
+    </div>
+  </div>
+  <div class="barra"><div class="chat">💬 Chat</div><div class="carr">🛒 Carrinho</div><div class="comp">Comprar agora</div></div>
+</div>
+
+<!-- TELA 3: lucro por anúncio (visão do dono) -->
+<div class="painel" id="tela-lucro">
+  <h2>Quanto sobra pra você em cada anúncio</h2>
+  <div class="sub">Taxas: 20% + R$ 4,50 até R$ 79,99 · 14% + R$ 26 acima de R$ 200. Custo: liso R$ 5, personalizado R$ 6.</div>
+  <table>
+    <tr><th>Anúncio</th><th class="n">Preço</th><th class="n">Por par</th><th class="n">Shopee</th><th class="n">Custo</th><th class="n">Lucro</th></tr>
+    <tr class="grupo"><td colspan="6">Chinelo liso</td></tr>
+    <tr><td>1 par</td><td class="n">R$ 15,90</td><td class="n">R$ 15,90</td><td class="n">R$ 7,68</td><td class="n">R$ 5,00</td><td class="n lucro">R$ 3,22</td></tr>
+    <tr><td>Kit 2 pares</td><td class="n">R$ 27,90</td><td class="n">R$ 13,95</td><td class="n">R$ 10,08</td><td class="n">R$ 10,00</td><td class="n lucro">R$ 7,82</td></tr>
+    <tr><td>Kit 3 pares</td><td class="n">R$ 37,90</td><td class="n">R$ 12,63</td><td class="n">R$ 12,08</td><td class="n">R$ 15,00</td><td class="n lucro">R$ 10,82</td></tr>
+    <tr><td>Kit 5 pares</td><td class="n">R$ 54,90</td><td class="n">R$ 10,98</td><td class="n">R$ 15,48</td><td class="n">R$ 25,00</td><td class="n lucro">R$ 14,42</td></tr>
+    <tr><td>Festa 50 pares</td><td class="n">R$ 499,90</td><td class="n">R$ 10,00</td><td class="n">R$ 95,99</td><td class="n">R$ 250,00</td><td class="n lucro">R$ 153,91</td></tr>
+    <tr class="grupo"><td colspan="6">Chinelo personalizado</td></tr>
+    <tr><td>1 par com nome</td><td class="n">R$ 19,90</td><td class="n">R$ 19,90</td><td class="n">R$ 8,48</td><td class="n">R$ 6,00</td><td class="n lucro">R$ 5,42</td></tr>
+    <tr><td>Kit casal (2 pares)</td><td class="n">R$ 34,90</td><td class="n">R$ 17,45</td><td class="n">R$ 11,48</td><td class="n">R$ 12,00</td><td class="n lucro">R$ 11,42</td></tr>
+    <tr><td>Festa 50 pares</td><td class="n">R$ 559,90</td><td class="n">R$ 11,20</td><td class="n">R$ 104,39</td><td class="n">R$ 300,00</td><td class="n lucro">R$ 155,51</td></tr>
+  </table>
+  <div class="nota">Lucro antes de imposto, anúncios pagos e embalagem. Em escala, separe ~6% de imposto, ~5% de anúncios e ~R$ 0,70 de embalagem por pedido.<br>Taxas de dezembro/2026 segundo fontes de terceiros; confira na Central do Vendedor.</div>
+</div>
+
+<script>
+// desenha um pé de chinelo (vista de cima)
+function pe(cor, texto, espelho) {
+  const borda = (cor === '#ffffff' || cor === '#f8fafc' || cor === '#fde68a') ? '#cbd5e1' : 'rgba(0,0,0,.15)';
+  const tira = (cor === '#ffffff' || cor === '#f8fafc') ? '#0f766e' : (cor === '#111827' ? '#f59e0b' : '#ffffff');
+  const t = texto ? `<text x="50" y="${espelho ? 165 : 165}" font-size="${texto.length > 5 ? 13 : 18}" font-weight="800" text-anchor="middle" fill="#0f766e" font-family="Arial" transform="rotate(-90 50 160)">${texto}</text>` : '';
+  return `<svg viewBox="0 0 100 220" width="100%" height="100%" style="${espelho ? 'transform:scaleX(-1)' : ''}">
+    <path d="M50 6 C80 6 90 38 87 72 C84 104 74 122 76 152 C78 188 70 213 50 213 C30 213 22 188 24 152 C26 122 15 102 13 70 C11 36 22 6 50 6Z" fill="${cor}" stroke="${borda}" stroke-width="2"/>
+    <path d="M50 12 C74 12 82 40 80 70 C78 100 69 120 70 150" fill="none" stroke="rgba(0,0,0,.06)" stroke-width="4"/>
+    ${espelho && texto ? `<g transform="scale(-1,1) translate(-100,0)">${t}</g>` : t}
+    <path d="M17 108 Q30 62 50 46 Q70 62 83 108" fill="none" stroke="${tira}" stroke-width="10" stroke-linecap="round"/>
+    <circle cx="50" cy="46" r="7" fill="${tira}"/>
+  </svg>`;
+}
+function par(cor, texto, alt) {
+  return `<div style="display:flex;gap:4px;width:${alt * 0.95}px;height:${alt}px">
+    <div style="flex:1;transform:rotate(-6deg)">${pe(cor, texto, false)}</div>
+    <div style="flex:1;transform:rotate(6deg)">${pe(cor, texto, true)}</div></div>`;
+}
+document.querySelectorAll('[data-pares]').forEach(el => {
+  const cores = el.dataset.pares.split(',');
+  const textos = (el.dataset.texto || '').split('|');
+  const w = +el.dataset.w;
+  const n = cores.length;
+  const cols = n <= 3 ? n : Math.ceil(n / 2);
+  const rows = Math.ceil(n / cols);
+  const maxAlt = el.closest('.galeria') ? 300 : (el.closest('.banner') ? 100 : 130);
+  const alt = Math.min((w / cols - 6) / 0.95, maxAlt / rows - 4);
+  let html = `<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:4px 6px;width:${w}px">`;
+  cores.forEach((c, i) => { html += par(c, textos[i] || textos[0] || '', alt); });
+  el.innerHTML = html + '</div>';
+});
+document.querySelectorAll('[data-svg="logo"]').forEach(el => {
+  el.innerHTML = `<div style="width:40px;height:40px">${par('#14b8a6', '', 40)}</div>`;
+});
+</script>
+</body>
+</html>
