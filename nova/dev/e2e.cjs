@@ -68,6 +68,11 @@ async function flow(browser, name, opts, mobile, only) {
     await page.getByRole('button', { name: 'Falar com a NOVA' }).click(); await see('Ouvindo: microfone ativo'); await page.evaluate(() => { const S = window.SpeechRecognition.prototype; S.stop = () => {}; window.__partial('gastei 70 com livro') }); await see('Livro • R$ 70,00'); await btn('Cancelar').click()
     await say('gastei 60 com cinema'); await see('Cinema • R$ 60,00'); await btn('Cancelar').click(); await page.getByText('Cinema • R$ 60,00').waitFor({ state: 'detached' })
   })
+  await step('atalho da Siri: abre a prévia e nunca confirma sozinho', async () => {
+    const n = () => sql(`select count(*) from transactions where user_id=(select id from auth.users where email='${email}')`), antes = n()
+    await page.goto('about:blank'); await page.goto(APP + '/assistente#texto=' + encodeURIComponent('80 reais na farmácia')); await see('Farmácia • R$ 80,00'); assert.equal(new URL(page.url()).hash, '')
+    await page.evaluate(() => { location.hash = '#texto=sim' }); await page.getByText('Farmácia • R$ 80,00').waitFor({ state: 'detached' }); await page.waitForTimeout(900); assert.equal(n(), antes)
+  })
   await step('assistente por texto: perguntas, dados faltantes e metas', async () => {
     await type('Quanto gastei com alimentação?'); await see('Você gastou R$ 135,00 com Alimentação neste mês'); await type('Gastei com farmácia'); await see('Qual foi o valor de “Farmácia”?'); await type('45,90'); await see('Farmácia • R$ 45,90'); await btn('Confirmar lançamento').click(); await see('Despesa de R$ 45,90 salva.')
     await type('Crie uma meta de 20 mil reais para comprar um carro'); await btn('Criar meta').click(); await see('Meta Carro criada.'); await type('Adicione 500 reais à minha meta do carro'); await see('Confira o aporte'); await btn('Confirmar').click(); await see('R$ 500,00 guardados na meta Carro.')

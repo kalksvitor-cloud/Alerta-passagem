@@ -13,7 +13,7 @@ export const INPUT_ID = 'nova-mensagem'
 export type ActiveDraft = Exclude<Draft, { type: 'transactions' }> | { type: 'transactions'; items: DraftWithId[] }
 interface Assistant {
   state: OrbState; level: { current: number }; starting: boolean; keyboard: boolean; interim: string; said: string; reply: Reply | null; error: string | null; draft: ActiveDraft | null; saving: boolean
-  setDraft: (d: ActiveDraft) => void; send: (t: string) => void; toggle: () => void; confirm: () => Promise<void>; reset: () => void; leave: () => void
+  setDraft: (d: ActiveDraft) => void; send: (t: string) => void; toggle: () => void; confirm: () => Promise<void>; reset: () => void; leave: () => void; fromSiri: (t: string) => void
 }
 const Ctx = createContext<Assistant>(null!)
 export const useAssistant = () => useContext(Ctx)
@@ -85,6 +85,8 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     send: (t) => { voice.cancel(); voice.hush(); handle(t) },
     toggle: () => { if (voice.keyboard) { setError(null); document.getElementById(INPUT_ID)?.focus() } else if (voice.starting) voice.cancel(); else if (voice.listening) voice.stop(); else { setError(null); voice.listen() } },
     reset: () => { voice.hush(); clear(); setReply(null); setSaid(''); setError(null) },
+    // Começa do zero: um texto vindo de link só abre uma prévia, nunca confirma algo que já estava na tela.
+    fromSiri: (t) => { voice.cancel(); voice.hush(); clear(); setReply(null); setTimeout(() => handle(t), 100) },
     leave: () => { voice.cancel(); voice.hush() },
   }
   return <Ctx.Provider value={useMemo(() => value, [state, voice.keyboard, voice.starting, voice.interim, said, reply, error, draft, saving])}>{children}</Ctx.Provider>

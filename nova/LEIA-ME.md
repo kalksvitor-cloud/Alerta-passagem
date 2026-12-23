@@ -34,6 +34,8 @@ Aplicativo web instalável (PWA) com assistente por voz, para uma única pessoa.
 
 **Voz no iPhone:** o iOS 27 tem um defeito que pode interromper o reconhecimento de voz em apps abertos pela Tela de Início (WebKit 321436). Quando isso acontece, o NOVA avisa e o microfone verde passa a abrir o teclado: toque no microfone do teclado, fale e envie. As respostas em voz alta ficam desligadas no iPhone porque tocar som também trava o microfone.
 
+**Lançar pela Siri:** em Configurações → Lançar pela Siri há o passo a passo de um atalho que dita a frase e abre o NOVA com a prévia pronta. O link só abre a prévia; salvar sempre exige sua confirmação.
+
 ## Como o NOVA faz as contas
 - **Crédito:** a compra é despesa no dia em que acontece (cada parcela, no seu mês) e só mexe no saldo quando você paga a fatura. O pagamento da fatura não é despesa.
 - **Metas:** aportes saem do saldo disponível, mas não são despesa. Excluir a meta devolve o valor ao saldo.
