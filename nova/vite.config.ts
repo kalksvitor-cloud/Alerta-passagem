@@ -6,6 +6,9 @@ import { defineConfig } from 'vitest/config'
 import { keyProblem } from './src/lib/key.ts'
 
 export default defineConfig(({ mode }) => {
+  // Uma variável da hospedagem preenchida errado (ex.: texto de exemplo) não pode vencer o endereço de .env.production.
+  const url = process.env.VITE_SUPABASE_URL
+  if (url !== undefined && !/^(https:\/\/[a-z0-9]+\.supabase\.co|http:\/\/127\.0\.0\.1)([:/]|$)/.test(url.trim())) delete process.env.VITE_SUPABASE_URL
   // Impede que uma chave administrativa seja publicada no frontend.
   const problem = keyProblem(loadEnv(mode, process.cwd(), 'VITE_').VITE_SUPABASE_KEY ?? '')
   if (problem) throw new Error(problem)
