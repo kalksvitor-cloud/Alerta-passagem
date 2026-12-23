@@ -1,9 +1,11 @@
 import { AudioLines, CalendarDays, Check, ChevronDown, Keyboard, Mic, Pencil, SendHorizontal, Square, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { INPUT_ID, useAssistant, type ActiveDraft } from '../assistant/context'
 import { voiceSupported } from '../assistant/voice'
 import { dateFull, monthLabel } from '../lib/dates'
 import { formatMoney } from '../lib/money'
+import { siriText } from '../lib/siri'
 import { useStore } from '../store'
 import { CategorySelect, PaymentFields, TxFields } from '../ui/forms'
 import { IconBadge } from '../ui/icons'
@@ -14,6 +16,8 @@ const EXAMPLES = ['Gastei 50 reais no restaurante', 'Quanto gastei este mês?', 
 
 export default function AssistantPage() {
   const a = useAssistant(), { online } = useStore(), [text, setText] = useState(''), input = useRef<HTMLInputElement>(null), on = a.state === 'listening'
+  const { hash } = useLocation(), go = useNavigate()
+  useEffect(() => { const t = siriText(hash); if (t) { void go('/assistente', { replace: true }); a.fromSiri(t) } }, [hash])
   const send = () => { const t = text.trim(); if (t) { a.send(t); setText('') } }
   const pristine = !a.reply && !a.error && !on && !a.starting
   return <div className="mx-auto flex max-w-xl flex-col items-center pt-6 text-center">
