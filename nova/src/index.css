@@ -1,0 +1,44 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/onest';
+
+@theme {
+  --font-sans: 'Onest Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --color-canvas: #fbfbf9;
+  --color-line: #e7e9e4;
+  --color-ink: #15181a;
+  --color-soft: #5a625d;
+  --color-sage-50: #f2f7ef;
+  --color-sage-100: #e4f0df;
+  --color-sage-200: #d3e6cc;
+  --color-sage-300: #a9cfa3;
+  --color-brand: #1f7a3d;
+  --color-brand-deep: #1a6633;
+  --color-coral: #b8432a;
+  --color-coral-mark: #e08a6a;
+  --color-coral-50: #fcefea;
+  --color-amber-ink: #8a5a00;
+  --color-amber-50: #fdf5e0;
+  --animate-rise: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+}
+
+@layer base {
+  html { background: var(--color-canvas); color: var(--color-ink); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  body { min-height: 100dvh; font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.015em; }
+  button, a, select, summary { cursor: pointer; touch-action: manipulation; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  dialog { color: inherit; }
+  dialog::backdrop { background: rgb(21 24 26 / 0.32); backdrop-filter: blur(2px); }
+}
+@layer components {
+  /* 16px evita o zoom automático do iPhone ao focar um campo. */
+  .field { @apply h-11 w-full min-w-0 appearance-none rounded-xl border border-line bg-white px-3.5 text-[16px] text-ink outline-none transition placeholder:text-[#8b938d] focus:border-brand focus:ring-3 focus:ring-sage-100 aria-invalid:border-coral disabled:opacity-60; }
+  textarea.field { @apply h-auto py-2.5; }
+  select.field { background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235a625d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 12px center; @apply pr-9; }
+  .recharts-surface:focus, .recharts-wrapper :focus { outline: none; }
+}
+dialog[open] { animation: sheet 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes sheet { from { opacity: 0; transform: translateY(24px); } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
