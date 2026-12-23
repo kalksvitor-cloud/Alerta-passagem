@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom'
 import { Bell, ChartColumn, ChevronDown, CloudOff, Ellipsis, Eye, EyeOff, CalendarRange, House, List, LogOut, Mic, Settings, Target, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
@@ -52,7 +53,7 @@ export function Layout() {
   const item = 'flex min-h-11 items-center gap-3 rounded-xl px-3.5 transition'
   const tab = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-medium'
   // Iniciar dentro do próprio toque é exigência do iPhone para liberar o microfone.
-  const talk = () => { a.toggle(); if (!onAssistant) go('/assistente') }
+  const talk = () => { if (a.keyboard && !onAssistant) { flushSync(() => { void go('/assistente') }); return a.toggle() } a.toggle(); if (!onAssistant) go('/assistente') }
   return <div className="min-h-dvh lg:pl-56">
     <a href="#conteudo" className="sr-only z-50 rounded-xl bg-white p-3 focus:not-sr-only focus:fixed">Pular para o conteúdo</a>
     <aside className="fixed inset-y-0 left-0 hidden w-56 flex-col border-r border-line p-4 lg:flex"><Link to="/" className="mt-1 mb-7 px-2" aria-label="NOVA, início"><Logo /></Link>

@@ -28,7 +28,7 @@ function App() {
   if (!userId) return <Login />
   if (recovery) return <NewPassword />
   return <StoreProvider key={userId} userId={userId} fallback={(error, retry) => (error ? <Shell title="Não foi possível carregar" text={error}><div className="space-y-2"><Button className="w-full" onClick={retry}>Tentar de novo</Button><Button className="w-full" variant="ghost" onClick={() => void signOut()}>Sair</Button></div></Shell> : <Loading />)}>
-    <BrowserRouter><AssistantProvider><Suspense fallback={<Loading />}><Routes><Route element={<Layout />}><Route index element={<Home />} /><Route path="transacoes" element={<Transactions />} /><Route path="metas" element={<Goals />} /><Route path="relatorios" element={<Reports />} /><Route path="planejamento" element={<Planning />} /><Route path="assistente" element={<AssistantPage />} /><Route path="configuracoes" element={<Settings />} /><Route path="*" element={<Navigate to="/" replace />} /></Route></Routes></Suspense><Welcome /></AssistantProvider></BrowserRouter>
+    <BrowserRouter useTransitions={false}><AssistantProvider><Suspense fallback={<Loading />}><Routes><Route element={<Layout />}><Route index element={<Home />} /><Route path="transacoes" element={<Transactions />} /><Route path="metas" element={<Goals />} /><Route path="relatorios" element={<Reports />} /><Route path="planejamento" element={<Planning />} /><Route path="assistente" element={<AssistantPage />} /><Route path="configuracoes" element={<Settings />} /><Route path="*" element={<Navigate to="/" replace />} /></Route></Routes></Suspense><Welcome /></AssistantProvider></BrowserRouter>
   </StoreProvider>
 }
 function Update() {
