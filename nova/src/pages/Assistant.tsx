@@ -15,12 +15,14 @@ const EXAMPLES = ['Gastei 50 reais no restaurante', 'Quanto gastei este mês?', 
 export default function AssistantPage() {
   const a = useAssistant(), { online } = useStore(), [text, setText] = useState(''), input = useRef<HTMLInputElement>(null), on = a.state === 'listening'
   const send = () => { const t = text.trim(); if (t) { a.send(t); setText('') } }
-  const pristine = !a.reply && !a.error && !on
+  const pristine = !a.reply && !a.error && !on && !a.starting
   return <div className="mx-auto flex max-w-xl flex-col items-center pt-6 text-center">
     <button type="button" onClick={a.toggle} aria-label={on ? 'Parar de ouvir' : 'Falar com a NOVA'} className={cx('relative z-0 grid place-items-center rounded-full transition-all active:scale-[0.98]', a.draft ? 'size-28' : 'size-52')}><Orb state={a.state} level={a.level} size={a.draft ? 108 : 196} /></button>
-    <p role="status" className={cx('mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium', on ? 'bg-brand text-white' : 'bg-sage-50 text-soft')}>{on && <span className="size-2 animate-pulse rounded-full bg-white" />}{on ? 'Ouvindo: microfone ativo' : ORB_LABEL[a.state]}</p>
-    <h1 className={cx('mt-3 font-bold', a.reply && !on ? 'text-[19px] leading-snug sm:text-[22px]' : 'text-[28px] sm:text-[34px]')} aria-live="polite">{on ? a.interim || 'Pode falar…' : a.reply ? a.reply.text : 'Como posso ajudar?'}</h1>
+    <p role="status" className={cx('mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium', on ? 'bg-brand text-white' : 'bg-sage-50 text-soft')}>{on && <span className="size-2 animate-pulse rounded-full bg-white" />}{on ? 'Ouvindo: microfone ativo' : a.starting ? 'Ligando o microfone…' : ORB_LABEL[a.state]}</p>
+    <h1 className={cx('mt-3 font-bold', a.reply && !on ? 'text-[19px] leading-snug sm:text-[22px]' : 'text-[28px] sm:text-[34px]')} aria-live="polite">{on ? a.interim || 'Pode falar…' : a.starting ? 'Só um instante…' : a.reply ? a.reply.text : 'Como posso ajudar?'}</h1>
     {a.error && <p role="alert" className="mt-3 rounded-2xl bg-coral-50 px-4 py-3 text-sm text-coral">{a.error}</p>}
+    {a.error && !a.draft && <Button small variant="soft" className="mt-3" onClick={() => input.current?.focus()}><Keyboard size={17} />Ditar pelo teclado</Button>}
+    {on && <p className="mt-2 text-sm text-soft">Toque na esfera quando terminar.</p>}
 
     <form onSubmit={(e) => { e.preventDefault(); send() }} className="mt-5 flex w-full items-center gap-1 rounded-full border border-line bg-white p-1.5 shadow-sm transition focus-within:border-brand">
       <IconButton label={on ? 'Parar' : 'Falar'} className="rounded-full! text-brand!" onClick={a.toggle}>{on ? <Square size={18} fill="currentColor" /> : <Mic size={20} />}</IconButton>

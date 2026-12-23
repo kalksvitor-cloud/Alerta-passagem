@@ -29,7 +29,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     return () => data.subscription.unsubscribe()
   }, [])
-  const signOut = useCallback(async () => { await supabase.auth.signOut({ scope: 'local' }).catch(() => {}); localStorage.removeItem(AUTH_KEY); await clearSnapshots(); setUser(null) }, [])
+  const signOut = useCallback(async () => {
+    await supabase.auth.signOut({ scope: 'local' }).catch(() => {}); localStorage.removeItem(AUTH_KEY); setUser(null)
+    // Só apaga depois de a tela desmontar, senão uma cópia agendada poderia ser regravada em seguida.
+    await new Promise((ok) => setTimeout(ok, 100)); await clearSnapshots()
+  }, [])
   const value = useMemo(() => ({ userId: user?.id ?? null, email: user?.email ?? '', loading, recovery, endRecovery: () => setRecovery(false), signOut }), [user, loading, recovery, signOut])
   return <AuthCtx.Provider value={value}>{children}</AuthCtx.Provider>
 }
