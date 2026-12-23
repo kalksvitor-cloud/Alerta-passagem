@@ -4,7 +4,7 @@ const [dist, shots, filter] = process.argv.slice(2), APP = 'http://127.0.0.1:417
 const sql = (q) => execFileSync('psql', ['-h', '127.0.0.1', '-p', '54329', '-U', 'postgres', '-Atqc', q], { encoding: 'utf8' }).trim()
 
 // Reconhecimento de voz simulado: o teste decide o que foi "dito". O microfone real precisa de um aparelho.
-const fakeVoice = () => { window.__say = null; class R extends EventTarget { start() { setTimeout(() => this.onstart?.(), 20); window.__say = (t) => { this.onresult?.({ results: [Object.assign([{ transcript: t }], { isFinal: true })] }); this.onend?.() }; window.__fail = (error) => { this.onerror?.({ error }); this.onend?.() } } stop() { this.onend?.() } abort() {} } window.SpeechRecognition = window.webkitSpeechRecognition = R }
+const fakeVoice = () => { window.__say = null; class R extends EventTarget { start() { setTimeout(() => this.onstart?.(), 20); window.__say = (t) => { this.onresult?.({ results: [Object.assign([{ transcript: t }], { isFinal: true })] }); this.onend?.() }; window.__partial = (t) => this.onresult?.({ results: [Object.assign([{ transcript: t }], { isFinal: false })] }); window.__fail = (error) => { this.onerror?.({ error }); this.onend?.() } } stop() { this.onend?.() } abort() {} } window.SpeechRecognition = window.webkitSpeechRecognition = R }
 
 async function flow(browser, name, opts, mobile, only) {
   const ctx = await browser.newContext({ ...opts, locale: 'pt-BR', acceptDownloads: true, permissions: ['microphone'] }), page = await ctx.newPage(), problems = []
@@ -64,6 +64,8 @@ async function flow(browser, name, opts, mobile, only) {
     await see('Almoço • R$ 30,00'); await btn('Editar').click(); await page.getByLabel('Valor', { exact: true }).fill('35'); await see('Almoço • R$ 35,00'); await noOverflow('prévia'); await btn('Confirmar lançamento').click(); await see('2 lançamentos salvos.')
     assert.equal(sql(`select string_agg(t.amount_cents||c.name,',' order by t.amount_cents) from transactions t join categories c on c.id=t.category_id join auth.users u on u.id=t.user_id where u.email='${email}' and t.description in ('Almoço','Supermercado')`), '3500Alimentação,10000Alimentação')
     await say('gastei 120 com gasolina'); await see('Gasolina • R$ 120,00'); await say('sim'); await see('Despesa de R$ 120,00 salva.')
+    // iPhone: a frase chega, mas o sistema nunca avisa que terminou.
+    await page.getByRole('button', { name: 'Falar com a NOVA' }).click(); await see('Ouvindo: microfone ativo'); await page.evaluate(() => { const S = window.SpeechRecognition.prototype; S.stop = () => {}; window.__partial('gastei 70 com livro') }); await see('Livro • R$ 70,00'); await btn('Cancelar').click()
     await say('gastei 60 com cinema'); await see('Cinema • R$ 60,00'); await btn('Cancelar').click(); await page.getByText('Cinema • R$ 60,00').waitFor({ state: 'detached' })
   })
   await step('assistente por texto: perguntas, dados faltantes e metas', async () => {
@@ -102,7 +104,7 @@ async function flow(browser, name, opts, mobile, only) {
     const other = await browser.newContext({ locale: 'pt-BR' }), p2 = await other.newPage(); await p2.goto(APP); await p2.getByLabel('E-mail').fill(email); await p2.getByLabel('Senha').fill('senha1234'); await p2.getByRole('button', { name: 'Entrar' }).click(); await p2.getByText('Olá, Vitor').waitFor(); await p2.goto(APP + '/transacoes'); await p2.getByText('Gasolina').first().waitFor(); await other.close()
   })
   await step('sair apaga a cópia local', async () => {
-    await btn('Conta').click(); await page.getByRole('banner').getByRole('button', { name: 'Sair' }).click(); await see('Bem-vindo de volta'); assert.equal(await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('nova', 1); r.onsuccess = () => { r.result.transaction('kv').objectStore('kv').count().onsuccess = (e) => ok(e.target.result) } })), 0)
+    await btn('Conta').click(); await page.getByRole('banner').getByRole('button', { name: 'Sair' }).click(); await see('Bem-vindo de volta'); await page.waitForTimeout(800); assert.equal(await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('nova', 1); r.onsuccess = () => { r.result.transaction('kv').objectStore('kv').count().onsuccess = (e) => ok(e.target.result) } })), 0)
   })
   }
   await ctx.close(); assert.deepEqual(problems, [], name)

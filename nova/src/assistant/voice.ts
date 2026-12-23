@@ -19,10 +19,17 @@ const ERRORS: Record<string, string> = {
   'no-speech': 'Não ouvi nada. Toque na esfera e fale de novo.', 'language-not-supported': `Português não está disponível no reconhecimento deste navegador. ${TIP}`, silent: `O microfone não respondeu. ${TIP}`,
 }
 
+/** Alguns aparelhos repetem a frase crescente em vários resultados: junta sem duplicar. */
+export function joinResults(parts: string[]) {
+  let out = ''
+  for (const p of parts.map((x) => x.trim()).filter(Boolean)) out = !out || p.toLowerCase().startsWith(out.toLowerCase()) ? p : out.toLowerCase().endsWith(p.toLowerCase()) ? out : `${out} ${p}`
+  return out
+}
+
 /** Uma escuta por toque: começa no gesto do usuário e termina sozinha na pausa da fala. */
 export function useVoice(cb: { onFinal: (t: string) => void; onError: (m: string) => void }) {
-  const [listening, setListening] = useState(false), [interim, setInterim] = useState(''), [speaking, setSpeaking] = useState(false)
-  const level = useRef(0), rec = useRef<Recognition | null>(null), stopMeter = useRef<() => void>(() => {}), cbs = useRef(cb), said = useRef(0)
+  const [starting, setStarting] = useState(false), [listening, setListening] = useState(false), [interim, setInterim] = useState(''), [speaking, setSpeaking] = useState(false)
+  const level = useRef(0), rec = useRef<Recognition | null>(null), stopMeter = useRef<() => void>(() => {}), cbs = useRef(cb), said = useRef(0), ending = useRef<() => void>(() => {})
   cbs.current = cb
 
   const meter = useCallback(async () => {
@@ -39,31 +46,34 @@ export function useVoice(cb: { onFinal: (t: string) => void; onError: (m: string
   }, [])
 
   const hush = useCallback(() => { said.current++; window.speechSynthesis?.cancel(); setSpeaking(false) }, [])
-  const stop = useCallback(() => rec.current?.stop(), [])
-  const cancel = useCallback(() => { const r = rec.current; rec.current = null; r?.abort(); stopMeter.current(); level.current = 0; setListening(false); setInterim('') }, [])
+  const stop = useCallback(() => ending.current(), [])
+  const cancel = useCallback(() => { const r = rec.current; rec.current = null; r?.abort(); stopMeter.current(); level.current = 0; setStarting(false); setListening(false); setInterim('') }, [])
 
   const listen = useCallback(() => {
     if (rec.current) return
     hush()
     if (!Rec) return cbs.current.onError(`Este navegador não oferece reconhecimento de voz. ${TIP}`)
-    // O iPhone só libera a voz de resposta se ela for iniciada dentro de um toque.
-    if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u) }
     const r = new Rec(); let text = '', failed = false, decay: ReturnType<typeof setInterval> | undefined
     r.lang = 'pt-BR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 1
     const finish = (err?: string) => {
-      clearTimeout(dog); clearTimeout(cap); clearInterval(decay)
+      clearTimeout(dog); clearTimeout(cap); clearTimeout(tail); clearInterval(decay)
       if (rec.current !== r) return
-      rec.current = null; stopMeter.current(); level.current = 0; setListening(false); setInterim('')
-      if (err) { failed = true; r.abort(); if (err !== 'aborted') cbs.current.onError(ERRORS[err] ?? `O reconhecimento de voz falhou. ${TIP}`) }
+      rec.current = null; stopMeter.current(); level.current = 0; setStarting(false); setListening(false); setInterim('')
+      if (err) { failed = true; r.abort(); cbs.current.onError(`${ERRORS[err] ?? `O reconhecimento de voz foi interrompido. Toque para tentar de novo. ${TIP}`} (código: ${err})`) }
       else if (!failed) text.trim() ? cbs.current.onFinal(text.trim()) : cbs.current.onError(ERRORS['no-speech'])
     }
-    let dog = setTimeout(() => finish('silent'), 6000)
-    const cap = setTimeout(() => r.stop(), 30_000)
-    r.onstart = () => { clearTimeout(dog); setListening(true); void meter(); if (mobile) decay = setInterval(() => { level.current *= 0.8 }, 90); dog = setTimeout(() => (text ? r.stop() : finish('no-speech')), 12_000) }
-    r.onresult = (e) => { clearTimeout(dog); text = Array.from(e.results).map((x) => x[0].transcript).join(' '); if (mobile) level.current = 0.8; setInterim(text); dog = setTimeout(() => r.stop(), 2500) }
-    r.onerror = (e) => finish(e.error === 'no-speech' && text ? undefined : e.error)
+    let tail: ReturnType<typeof setTimeout> | undefined
+    // O iOS às vezes não avisa que terminou: depois de pedir para parar, conclui com o que já foi entendido.
+    const end = () => { clearTimeout(dog); clearTimeout(tail); tail = setTimeout(() => { if (rec.current === r) { finish(); r.abort() } }, 1200); try { r.stop() } catch { /* já parado */ } }
+    ending.current = end
+    // Prazo longo: na primeira vez o aparelho mostra pedidos de permissão antes de começar.
+    let dog = setTimeout(() => finish('silent'), 25_000)
+    const cap = setTimeout(end, 45_000)
+    r.onstart = () => { clearTimeout(dog); setStarting(false); setListening(true); void meter(); if (mobile) decay = setInterval(() => { level.current = Math.max(0.12, level.current * 0.85) }, 90); dog = setTimeout(() => (text ? end() : finish('no-speech')), 12_000) }
+    r.onresult = (e) => { clearTimeout(dog); text = joinResults(Array.from(e.results).map((x) => x[0].transcript)); if (mobile) level.current = 0.8; setInterim(text); dog = setTimeout(end, e.results[e.results.length - 1]?.isFinal ? 900 : 2200) }
+    r.onerror = (e) => finish(text && /no-speech|aborted|network/.test(e.error) ? undefined : e.error)
     r.onend = () => finish()
-    rec.current = r
+    rec.current = r; setStarting(true)
     try { r.start() } catch { finish('silent') }
   }, [hush, meter])
 
@@ -76,11 +86,19 @@ export function useVoice(cb: { onFinal: (t: string) => void; onError: (m: string
     s.speak(u); setTimeout(end, 2000 + t.length * 110)
   }, [hush])
 
+  // O iPhone só libera a voz de resposta depois de um toque. Faz isso num toque comum, longe do microfone,
+  // porque falar e ouvir ao mesmo tempo derruba o reconhecimento.
+  useEffect(() => {
+    const unlock = () => { if (rec.current || !window.speechSynthesis) return; document.removeEventListener('click', unlock); const u = new SpeechSynthesisUtterance(' '); u.volume = 0; window.speechSynthesis.speak(u) }
+    document.addEventListener('click', unlock)
+    return () => document.removeEventListener('click', unlock)
+  }, [])
+
   // Nunca escuta em segundo plano.
   useEffect(() => {
     const off = () => { if (document.visibilityState === 'hidden') { cancel(); hush() } }
     document.addEventListener('visibilitychange', off); window.addEventListener('pagehide', off)
     return () => { document.removeEventListener('visibilitychange', off); window.removeEventListener('pagehide', off); cancel(); hush() }
   }, [cancel, hush])
-  return useMemo(() => ({ listening, interim, speaking, level, listen, stop, cancel, speak, hush }), [listening, interim, speaking, listen, stop, cancel, speak, hush])
+  return useMemo(() => ({ starting, listening, interim, speaking, level, listen, stop, cancel, speak, hush }), [starting, listening, interim, speaking, listen, stop, cancel, speak, hush])
 }
