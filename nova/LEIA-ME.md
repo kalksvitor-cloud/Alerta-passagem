@@ -1,6 +1,6 @@
 # NOVA: controle financeiro pessoal
 
-Aplicativo web instalável (PWA) com assistente por voz, para uma única pessoa. Usa só planos gratuitos: Supabase (login e banco) e Cloudflare Pages (hospedagem).
+Aplicativo web instalável (PWA) com assistente por voz, para uma única pessoa. Usa só planos gratuitos: Supabase (login e banco) e Cloudflare (hospedagem).
 
 ## Publicar (uma única vez, sem programar)
 
@@ -12,20 +12,20 @@ Aplicativo web instalável (PWA) com assistente por voz, para uma única pessoa.
 5. Em **Project Settings → API Keys**, copie a chave **publishable** (ou **anon**). Copie também a **Project URL**, em **Data API**. Nunca use a chave *secret* nem a *service_role*.
 
 ### 2. Hospedagem: dash.cloudflare.com
-1. **Workers & Pages → Create → Pages → Connect to Git** e escolha este repositório.
+1. **Workers & Pages → Create application → From Git repository → GitHub** e escolha este repositório.
 2. Preencha:
 
 | Campo | Valor |
 |---|---|
-| Production branch | a branch onde está a pasta `nova` |
+| Project name | `nova-vitor` (igual ao `name` de `wrangler.jsonc`) |
 | Build command | `npm run build` |
-| Build output directory | `dist` |
-| Root directory | `nova` |
-| Variável `VITE_SUPABASE_URL` | a Project URL |
-| Variável `VITE_SUPABASE_KEY` | a chave publishable |
+| Deploy command | `npx wrangler deploy` |
+| Path / Root directory | `nova` |
+| Variável de **build** `VITE_SUPABASE_URL` | a Project URL |
+| Variável de **build** `VITE_SUPABASE_KEY` | a chave publishable |
 
-3. Clique em **Save and Deploy**. O endereço será `https://<nome>.pages.dev`.
-4. No Supabase, em **Authentication → URL Configuration**, coloque esse endereço em **Site URL**. É o que faz o "Esqueci minha senha" funcionar.
+3. Em **Settings → Build → Branch control**, escolha como produção a branch onde está a pasta `nova` e publique de novo.
+4. O endereço termina em `.workers.dev`. No Supabase, em **Authentication → URL Configuration**, coloque-o em **Site URL**. É o que faz o "Esqueci minha senha" funcionar.
 
 ### 3. Instalar no iPhone
 1. Abra o endereço no **Safari**.
