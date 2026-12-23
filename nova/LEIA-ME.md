@@ -32,7 +32,7 @@ Aplicativo web instalável (PWA) com assistente por voz, para uma única pessoa.
 2. Toque em **Compartilhar → Adicionar à Tela de Início → Adicionar**.
 3. Abra o NOVA pelo ícone e entre com seu e-mail e senha.
 
-**Voz no iPhone:** o reconhecimento de voz pode ser recusado pelo iOS quando o app é aberto pela Tela de Início. Se isso acontecer, o NOVA avisa: toque no campo de texto e dite pelo microfone do teclado. O resultado é o mesmo.
+**Voz no iPhone:** o iOS 27 tem um defeito que pode interromper o reconhecimento de voz em apps abertos pela Tela de Início (WebKit 321436). Quando isso acontece, o NOVA avisa e o microfone verde passa a abrir o teclado: toque no microfone do teclado, fale e envie. As respostas em voz alta ficam desligadas no iPhone porque tocar som também trava o microfone.
 
 ## Como o NOVA faz as contas
 - **Crédito:** a compra é despesa no dia em que acontece (cada parcela, no seu mês) e só mexe no saldo quando você paga a fatura. O pagamento da fatura não é despesa.

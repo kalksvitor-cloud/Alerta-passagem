@@ -4,7 +4,7 @@ const [dist, shots, filter] = process.argv.slice(2), APP = 'http://127.0.0.1:417
 const sql = (q) => execFileSync('psql', ['-h', '127.0.0.1', '-p', '54329', '-U', 'postgres', '-Atqc', q], { encoding: 'utf8' }).trim()
 
 // Reconhecimento de voz simulado: o teste decide o que foi "dito". O microfone real precisa de um aparelho.
-const fakeVoice = () => { window.__say = null; class R extends EventTarget { start() { setTimeout(() => this.onstart?.(), 20); window.__say = (t) => { this.onresult?.({ results: [Object.assign([{ transcript: t }], { isFinal: true })] }); this.onend?.() }; window.__partial = (t) => this.onresult?.({ results: [Object.assign([{ transcript: t }], { isFinal: false })] }); window.__fail = (error) => { this.onerror?.({ error }); this.onend?.() } } stop() { this.onend?.() } abort() {} } window.SpeechRecognition = window.webkitSpeechRecognition = R }
+const fakeVoice = () => { window.__say = null; window.__spoken = 0; const sp = window.speechSynthesis?.speak; if (sp) window.speechSynthesis.speak = (u) => { window.__spoken++; sp.call(window.speechSynthesis, u) }; class R extends EventTarget { start() { setTimeout(() => this.onstart?.(), 20); window.__say = (t) => { this.onresult?.({ results: [Object.assign([{ transcript: t }], { isFinal: true })] }); this.onend?.() }; window.__partial = (t) => this.onresult?.({ results: [Object.assign([{ transcript: t }], { isFinal: false })] }); window.__fail = (error) => { this.onerror?.({ error }); this.onend?.() } } stop() { this.onend?.() } abort() {} } window.SpeechRecognition = window.webkitSpeechRecognition = R }
 
 async function flow(browser, name, opts, mobile, only) {
   const ctx = await browser.newContext({ ...opts, locale: 'pt-BR', acceptDownloads: true, permissions: ['microphone'] }), page = await ctx.newPage(), problems = []
@@ -72,6 +72,13 @@ async function flow(browser, name, opts, mobile, only) {
     await type('Quanto gastei com alimentação?'); await see('Você gastou R$ 135,00 com Alimentação neste mês'); await type('Gastei com farmácia'); await see('Qual foi o valor de “Farmácia”?'); await type('45,90'); await see('Farmácia • R$ 45,90'); await btn('Confirmar lançamento').click(); await see('Despesa de R$ 45,90 salva.')
     await type('Crie uma meta de 20 mil reais para comprar um carro'); await btn('Criar meta').click(); await see('Meta Carro criada.'); await type('Adicione 500 reais à minha meta do carro'); await see('Confira o aporte'); await btn('Confirmar').click(); await see('R$ 500,00 guardados na meta Carro.')
     await page.getByRole('button', { name: 'Falar com a NOVA' }).click(); await see('Ouvindo: microfone ativo'); await page.evaluate(() => window.__fail('not-allowed')); await see(/microfone está bloqueado/)
+    await page.getByRole('button', { name: 'Falar com a NOVA' }).click(); await see('Ouvindo: microfone ativo'); await page.evaluate(() => window.__fail('aborted')); await see('(código: aborted)')
+    if (mobile) { // iOS 27 trava a voz: nenhum som pode ser tocado e o microfone passa a abrir o teclado.
+      assert.equal(await page.evaluate(() => window.__spoken), 0)
+      const focused = () => page.waitForFunction(() => document.activeElement?.id === 'nova-mensagem')
+      await page.getByRole('button', { name: 'Falar com a NOVA' }).click(); await focused(); await nav('Início'); await page.getByRole('button', { name: 'Falar com a assistente' }).click(); await focused()
+      await type('gastei 15 com café'); await see('Café • R$ 15,00'); await btn('Cancelar').click()
+    }
   })
   }
   if (only === 'planejamento') {

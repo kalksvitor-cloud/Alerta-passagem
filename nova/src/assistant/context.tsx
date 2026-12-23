@@ -9,9 +9,10 @@ import { usePrefs, useStore } from '../store'
 import { interpret, isCancel, isConfirm, type Draft, type Pending, type Reply } from './engine'
 import { useVoice } from './voice'
 
+export const INPUT_ID = 'nova-mensagem'
 export type ActiveDraft = Exclude<Draft, { type: 'transactions' }> | { type: 'transactions'; items: DraftWithId[] }
 interface Assistant {
-  state: OrbState; level: { current: number }; starting: boolean; interim: string; said: string; reply: Reply | null; error: string | null; draft: ActiveDraft | null; saving: boolean
+  state: OrbState; level: { current: number }; starting: boolean; keyboard: boolean; interim: string; said: string; reply: Reply | null; error: string | null; draft: ActiveDraft | null; saving: boolean
   setDraft: (d: ActiveDraft) => void; send: (t: string) => void; toggle: () => void; confirm: () => Promise<void>; reset: () => void; leave: () => void
 }
 const Ctx = createContext<Assistant>(null!)
@@ -80,11 +81,11 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   }
   const state: OrbState = voice.listening ? 'listening' : voice.starting || thinking || saving ? 'processing' : voice.speaking ? 'speaking' : 'idle'
   const value: Assistant = {
-    state, level: voice.level, starting: voice.starting, interim: voice.interim, said, reply, error, draft, saving, setDraft, confirm,
+    state, level: voice.level, starting: voice.starting, keyboard: voice.keyboard, interim: voice.interim, said, reply, error, draft, saving, setDraft, confirm,
     send: (t) => { voice.cancel(); voice.hush(); handle(t) },
-    toggle: () => { if (voice.starting) voice.cancel(); else if (voice.listening) voice.stop(); else { setError(null); voice.listen() } },
+    toggle: () => { if (voice.keyboard) { setError(null); document.getElementById(INPUT_ID)?.focus() } else if (voice.starting) voice.cancel(); else if (voice.listening) voice.stop(); else { setError(null); voice.listen() } },
     reset: () => { voice.hush(); clear(); setReply(null); setSaid(''); setError(null) },
     leave: () => { voice.cancel(); voice.hush() },
   }
-  return <Ctx.Provider value={useMemo(() => value, [state, voice.starting, voice.interim, said, reply, error, draft, saving])}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={useMemo(() => value, [state, voice.keyboard, voice.starting, voice.interim, said, reply, error, draft, saving])}>{children}</Ctx.Provider>
 }
