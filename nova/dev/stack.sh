@@ -29,7 +29,7 @@ export GOTRUE_DB_DRIVER=postgres DATABASE_URL="postgres://supabase_auth_admin@12
 ./auth migrate >"$W/auth.log" 2>&1
 # Como no Supabase hospedado, a migration roda SEM superusuário e só com leitura/gatilho em auth.users.
 psql -qU postgres -c "grant usage on schema auth to nova_owner; grant select, references, trigger on auth.users to nova_owner; grant create on database postgres to nova_owner"
-psql -qU nova_owner -d postgres -v ON_ERROR_STOP=1 -f "$HERE"/../supabase/migrations/*.sql
+for f in "$HERE"/../supabase/migrations/*.sql; do psql -qU nova_owner -d postgres -v ON_ERROR_STOP=1 -f "$f"; done
 nohup ./auth serve >>"$W/auth.log" 2>&1 & echo $! >"$W/auth.pid"
 PGRST_DB_URI="postgres://authenticator@127.0.0.1:54329/postgres" PGRST_DB_SCHEMAS=public PGRST_DB_ANON_ROLE=anon PGRST_JWT_SECRET=$JWT \
   PGRST_DB_MAX_ROWS=1000 PGRST_SERVER_PORT=54323 PGRST_SERVER_HOST=127.0.0.1 nohup "$W/postgrest" >"$W/postgrest.log" 2>&1 & echo $! >"$W/postgrest.pid"
