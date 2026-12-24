@@ -1,8 +1,11 @@
 {
-  // Publicação no Cloudflare Workers: só arquivos estáticos, sem código no servidor.
+  // Cloudflare Workers: arquivos estáticos do app + /api/siri (worker/index.ts).
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "nova-vitor",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
-  "assets": { "directory": "./dist", "not_found_handling": "single-page-application" }
+  "assets": { "directory": "./dist", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  // Os mesmos dados públicos de .env.production. Nunca coloque aqui a chave secret/service_role.
+  "vars": { "SUPABASE_URL": "https://whftrpqbsyqtxnocgcla.supabase.co", "SUPABASE_KEY": "sb_publishable_FXPLJB08by0bLPGqln5w3g_sV4IqNV5" }
 }
