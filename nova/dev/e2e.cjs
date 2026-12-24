@@ -113,7 +113,7 @@ async function flow(browser, name, opts, mobile, only) {
     await page.getByLabel('Arquivo de backup').setInputFiles({ name: 'b.json', mimeType: 'application/json', buffer: readFileSync(json) }); await btn('Substituir tudo').click(); await see('Backup restaurado.'); assert.equal(Number(sql(`select count(*) from transactions where user_id=(select id from auth.users where email='${email}')`)), n); await noOverflow('configurações')
   })
   await step('Siri: ativa e desliga a chave', async () => {
-    await btn('Ativar atalhos').click(); const t = await page.getByTestId('siri-voz').innerText(), key = t.match(/[0-9a-f]{48}/)[0]; assert((await page.getByTestId('siri-texto').innerText()).includes(key)); await noOverflow('siri')
+    await btn('Ativar atalhos').click(); const t = await page.getByTestId('siri-voz').innerText(), key = t.match(/[0-9a-f]{48}/)[0]; for (const k of ['texto', 'applepay']) assert((await page.getByTestId('siri-' + k).innerText()).includes(key)); await noOverflow('siri')
     const ctx = async () => (await fetch(API + '/rest/v1/rpc/nova_siri_context', { method: 'POST', headers: { apikey: 'sb_publishable_teste', 'content-type': 'application/json' }, body: JSON.stringify({ p_key: key }) })).status
     assert.equal(await ctx(), 200); await page.getByTestId('siri-voz').scrollIntoViewIfNeeded(); await page.screenshot({ path: `${shots}/siri-${name}.png` }); await btn('Desligar').first().click(); await dlg().getByRole('button', { name: 'Desligar' }).click(); await see('Atalhos desligados.'); assert.notEqual(await ctx(), 200)
   })
