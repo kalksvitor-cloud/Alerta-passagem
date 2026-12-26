@@ -1,0 +1,24 @@
+{
+  "id": "./",
+  "name": "PULSE",
+  "short_name": "PULSE",
+  "description": "Treino, cardio e evolução em um só lugar.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F7F7F5",
+  "theme_color": "#F7F7F5",
+  "categories": ["fitness", "health", "sports"],
+  "icons": [
+    { "src": "./icones/pulse-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icones/pulse-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icones/pulse-maskavel-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Treinos", "url": "./#treinos" },
+    { "name": "Cardio", "url": "./#cardio" }
+  ]
+}
