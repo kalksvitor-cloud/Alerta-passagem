@@ -1,5 +1,5 @@
 // PULSE offline. A lista e a versão são geradas por sw-lista.mjs: rode-o depois de mudar qualquer arquivo.
-const VERSAO = 'a9cb0e2469';
+const VERSAO = '6693526315';
 const ARQUIVOS = [
   './analise.js',
   './app.js',

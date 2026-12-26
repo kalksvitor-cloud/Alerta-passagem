@@ -9,7 +9,7 @@ import { deBiblioteca } from './sessao.js';
 
 paginas.biblioteca = () => {
   const t = ui.rasc.bibTexto ?? '', g = ui.rasc.bibGrupo ?? '', eq = ui.rasc.bibEquip ?? '', l = buscar(t, { grupo: g || undefined, equipamento: eq && eq !== 'meus' ? eq : undefined, proprios: E.exerciciosProprios }).filter((e) => eq !== 'meus' || e.proprio), n = ui.tudo.bib ?? 30;
-  return telaDe('biblioteca', { estreita: true }, cab('Biblioteca', { ic: 'mais', a: 'proprioNovo', rot: 'Criar exercício' }),
+  return telaDe('biblioteca', { estreita: true }, cab('Exercícios', { ic: 'mais', a: 'proprioNovo', rot: 'Criar exercício' }),
     h('div.busca', { key: 'busca' }, icone('busca'), h('input.entrada', { type: 'search', 'data-i': 'rasc.bibTexto', value: t, placeholder: 'Buscar exercício', 'aria-label': 'Buscar exercício', enterkeyhint: 'search', autocomplete: 'off' })),
     chips('bibGrupo', [['', 'Todos'], ...CHAVES_GRUPOS.map((k) => [k, GRUPOS[k]])], g, 'Músculo'), escolha('rasc.bibEquip', 'Equipamento', eq, [['', 'Todos'], ['meus', 'Só os meus'], ...Object.entries(EQUIPAMENTOS)]),
     h('p.apoio', { key: 'n', role: 'status' }, h('strong', {}, pl(l.length, 'exercício', 'exercícios')), g ? ` de ${GRUPOS[g].toLowerCase()}` : ''),

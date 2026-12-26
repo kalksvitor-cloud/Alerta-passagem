@@ -10,8 +10,8 @@ import { esquecerFotos, garantirFotos, quantasFotos } from './corpo.js';
 export function telaPerfil() {
   const nome = E.ajustes.nome.trim(), n = E.sessoes.length, s = nuvem?.sessao();
   return telaDe('perfil', { estreita: true }, h('h1.titulo', { key: 't' }, 'Perfil'), b('carta.perfil-topo', 'abrirPag', 'ajustes', { key: 'eu', 'aria-label': nome ? `${nome}. Editar` : 'Dizer o nome' }, h('span.avatar', {}, nome ? nome[0].toUpperCase() : icone('perfil', 'icone--g')), h('span.linha-texto', {}, h('strong', {}, nome || 'Como quer ser chamado?'), h('small', {}, n ? pl(n, 'treino registrado', 'treinos registrados') : 'Nenhum treino registrado ainda')), icone('avancar')),
-    h('ul.lista', { key: 'l' }, linha('relogio', 'Garmin', garminApoio(), 'abrirPag', 'garmin'), linha('corpo', 'Corpo', 'Peso, medidas, fotos e objetivos', 'abrirPag', 'corpo'), linha('livro', 'Biblioteca', 'Exercícios e instruções', 'abrirPag', 'biblioteca'), linha('ajustes', 'Ajustes', 'Tema, descanso, metas e anilhas', 'abrirPag', 'ajustes'), linha('nuvem', 'Backup e dados', 'Exportar, importar e CSV', 'abrirPag', 'backup'),
-      !ARTIFACT && linha('perfil', 'Conta', s ? s.email : 'Sincronização entre aparelhos', 'abrirPag', 'conta')), h('p.apoio.estado-salvo', { key: 'salvo', role: 'status' }, icone(salvamento().erro ? 'nuvemFora' : 'nuvem', 'icone--p'), h('span', {}, salvamento().longo)));
+    secao('Meus dados'), h('ul.lista', { key: 'l' }, linha('relogio', 'Garmin', garminApoio(), 'abrirPag', 'garmin'), linha('peso', 'Peso e medidas', 'Também fotos e objetivos', 'abrirPag', 'corpo'), linha('calendario', 'Histórico de treinos', n ? pl(n, 'treino feito', 'treinos feitos') : 'Ainda vazio', 'irHistorico'), linha('livro', 'Exercícios', 'Como fazer e criar os seus', 'abrirPag', 'biblioteca')),
+    secao('Configurações'), h('ul.lista', { key: 'l2' }, linha('ajustes', 'Ajustes', 'Tema, descanso, metas e anilhas', 'abrirPag', 'ajustes'), !ARTIFACT && linha('perfil', 'Conta', s ? s.email : 'Entrar para sincronizar', 'abrirPag', 'conta'), linha('nuvem', 'Backup', 'Guardar ou trazer seus dados', 'abrirPag', 'backup')), h('p.apoio.estado-salvo', { key: 'salvo', role: 'status' }, icone(salvamento().erro ? 'nuvemFora' : 'nuvem', 'icone--p'), h('span', {}, salvamento().longo)));
 }
 
 // ---------- ajustes ----------
@@ -37,7 +37,7 @@ const dia = () => dataLocal(agora());
 paginas.backup = () => {
   const s = salvamento(), oc = ui.rasc.ocupado;
   garantirFotos();
-  return telaDe('backup', { estreita: true }, cab('Backup e dados'), nota(s.longo, { ic: s.erro ? 'nuvemFora' : 'nuvem', key: 'sit' }),
+  return telaDe('backup', { estreita: true }, cab('Backup'), nota(s.longo, { ic: s.erro ? 'nuvemFora' : 'nuvem', key: 'sit' }),
     secao('Exportar'), h('div.lista', { key: 'e' }, opcao('baixar', 'Baixar backup', 'Arquivo JSON com tudo, menos fotos', 'baixar', 'json', { disabled: !!oc }), opcao('camera', 'Baixar backup com fotos', quantasFotos() ? `Inclui ${pl(quantasFotos(), 'foto', 'fotos')}. Guarde em lugar privado.` : 'Nenhuma foto guardada ainda', 'baixar', 'fotos', { disabled: !!oc }), opcao('copiar', 'Copiar como texto', 'Para colar em Notas ou em uma mensagem', 'folhaTexto')),
     secao('Planilhas'), h('div.lista', { key: 'c' }, opcao('treinos', 'Séries em CSV', pl(E.sessoes.reduce((t, x) => t + x.series.length, 0), 'série', 'séries'), 'baixar', 'series', { disabled: !!oc }), opcao('corrida', 'Cardio em CSV', pl(E.atividades.length, 'atividade', 'atividades'), 'baixar', 'atividades', { disabled: !!oc }), opcao('corpo', 'Medidas em CSV', pl(E.medidas.length, 'registro', 'registros'), 'baixar', 'medidas', { disabled: !!oc })),
     secao('Importar'), h('div.lista', { key: 'i' }, opcao('enviar', 'Importar backup', 'Completa seus dados atuais, sem apagar', 'folha', 'importar'), opcao('relogio', 'Importar atividades', 'FIT, TCX, GPX ou ZIP', 'garminArquivo')));

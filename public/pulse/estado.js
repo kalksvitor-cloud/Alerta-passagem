@@ -38,11 +38,11 @@ export const definirConexao = (x) => { conexao = x; };
 // ---------- estado da tela ----------
 export const ABAS = ['inicio', 'treinos', 'evolucao', 'cardio', 'perfil'];
 /** Páginas que abrem sozinhas pelo endereço (#perfil/garmin); as outras precisam de um item escolhido. */
-export const PAGINAS_FIXAS = { garmin: 'perfil', garminChave: 'perfil', corpo: 'perfil', biblioteca: 'perfil', ajustes: 'perfil', backup: 'perfil', conta: 'perfil' };
+export const PAGINAS_FIXAS = { garmin: 'perfil', garminChave: 'perfil', corpo: 'perfil', biblioteca: 'perfil', ajustes: 'perfil', backup: 'perfil', conta: 'perfil', frequencia: 'evolucao', dicas: 'evolucao', recordes: 'evolucao' };
 const CHAVE_UI = 'treino:ui';
 export const uiNova = () => ({
   aba: 'inicio', pag: [], rolagens: {}, sessaoAberta: false, s: null, folha: null, resumo: null, tudo: {}, rasc: {}, aviso: null, definindo: null, rolagem: 0, em: 0,
-  atv: null, atvAberta: false, resumoAtv: null, metas: {}, mapaPer: 'treino', treinosVer: 'fichas', evo: { per: 'semana', recuo: 0, mes: 0, exId: null, medida: 'carga' },
+  atv: null, atvAberta: false, resumoAtv: null, metas: {}, mapaPer: 'semana', treinosVer: 'fichas', evoVer: 'resumo', cardioVer: 'comecar', evo: { per: 'semana', recuo: 0, mes: 0, exId: null, medida: 'carga' },
   hist: { grupo: '', exId: '', per: 'tudo' }, modalidade: 'corrida', esp: null, espMedida: null, garPer: 'hoje', corpoPer: 'trim', corpoCampo: 'peso', compara: [], login: false,
 });
 export let ui = uiNova();

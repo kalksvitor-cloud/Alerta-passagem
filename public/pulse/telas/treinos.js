@@ -12,7 +12,7 @@ import { listaHistorico } from './historico.js';
 
 export function telaTreinos() {
   const ver = ui.treinosVer === 'historico' ? 'historico' : 'fichas';
-  return telaDe('treinos', {}, h('header.topo', { key: 'topo' }, h('h1.titulo', {}, 'Treinos'), b('redondo.redondo--lima', 'folha', 'novaFicha', { 'aria-label': 'Nova ficha' }, icone('mais'))),
+  return telaDe('treinos', {}, h('h1.titulo', { key: 't' }, 'Treinos'),
     segmentado('treinosVer', [['fichas', 'Minhas fichas'], ['historico', 'Histórico']], ver, 'Ver'), ver === 'historico' ? listaHistorico() : fichas());
 }
 function fichas() {
@@ -20,16 +20,16 @@ function fichas() {
   return [
     E.fichas.length ? h('div.fichas-lista', { key: 'fichas' }, E.fichas.map((f) => cartao(f, sug))) : vazio('treinos', 'Nenhuma ficha ainda', 'Crie a sua do zero ou comece por um modelo e troque o que quiser.', b('botao.botao--lima', 'novaFicha', null, {}, icone('mais'), 'Criar ficha')),
     E.fichas.length > 1 && h('div.centro', { key: 'ordem' }, b('elo', 'folha', 'ordem', {}, icone('trocar', 'icone--p'), 'Mudar a ordem das fichas')),
-    secao('Criar por modelo'), h('div.modelos', { key: 'modelos' }, MODELOS.map((m) => b('modelo', 'verModelo', m.chave, { key: m.chave }, icone('copiar'), h('strong', {}, m.nome), h('small', {}, m.descricao)))),
-    h('ul.lista', { key: 'bib' }, linha('livro', 'Biblioteca de exercícios', 'Instruções, músculos e seus próprios', 'abrirPag', 'biblioteca')),
+    !E.fichas.length && secao('Criar por modelo'), !E.fichas.length && h('div.modelos', { key: 'modelos' }, MODELOS.map((m) => b('modelo', 'verModelo', m.chave, { key: m.chave }, icone('copiar'), h('strong', {}, m.nome), h('small', {}, m.descricao)))),
+    E.fichas.length > 0 && b('botao.botao--largo', 'folha', 'novaFicha', { key: 'nova' }, icone('mais'), 'Nova ficha'),
   ];
 }
 function cartao(f, sug) {
-  const s = f === sug || f.id === sug?.id, nomes = f.exercicios.map((e) => e.nome), t = minutosFicha(f), g = gruposDaFicha(f);
+  const s = f === sug || f.id === sug?.id, t = minutosFicha(f), g = gruposDaFicha(f);
   const titulo = f.nome, aberto = E.ativa?.fichaId === f.id;
   return h('article.carta.ficha', { key: f.id, class: s ? 'ficha--sugerida' : '' }, h('div.ficha-topo', {}, h('span.ficha-letra', {}, f.letra), h('div', {}, h('h3', {}, titulo), h('small.apoio', {}, f.exercicios.length ? `${pl(f.exercicios.length, 'exercício', 'exercícios')} · ${t.medido ? '' : 'cerca de '}${t.min} min` : 'Sem exercícios ainda')),
     b('redondo', 'folhaFicha', f.id, { 'aria-label': `Opções da ficha ${f.letra}` }, icone('menu'))),
-  h('p.exercicios', {}, nomes.length ? `${nomes.slice(0, 3).join(', ')}${nomes.length > 3 ? ` e mais ${nomes.length - 3}` : ''}` : 'Toque em Editar e adicione da biblioteca.'),
+  !f.exercicios.length && h('p.exercicios', {}, 'Toque em Editar e escolha os exercícios.'),
   (f.dias.length > 0 || (g.length > 0 && frase(nomesGrupos(g)).toLowerCase() !== f.nome.trim().toLowerCase())) && h('p.exercicios.ficha-dias', {}, [f.dias.length && f.dias.map((d) => DIAS[d].slice(0, 3)).join(', '), frase(nomesGrupos(g)).toLowerCase() !== f.nome.trim().toLowerCase() && frase(nomesGrupos(g))].filter(Boolean).join(' · ')),
   h('div.botoes', {}, b('botao.botao--p', 'editarFicha', f.id, {}, icone('editar', 'icone--p'), 'Editar'), aberto ? b('botao.botao--p.botao--lima', 'abrirSessao', null, {}, 'Continuar', icone('seta', 'icone--p')) : b('botao.botao--p', 'comecar', f.id, { class: s ? 'botao--lima' : 'botao--grafite', disabled: !f.exercicios.length || !!E.ativa }, 'Iniciar', icone('seta', 'icone--p'))));
 }

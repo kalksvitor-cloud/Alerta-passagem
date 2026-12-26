@@ -463,3 +463,8 @@ p.legenda.apoio { max-width: 110px; font-size: 14px; } .carta-mapa .mapa--inteir
 .carta-topo .elo { justify-content: flex-end; } .dica .elo { display: flex; } .carta > .passos-lista { margin: 12px 0; } .carta > .passos-lista:last-child { margin-bottom: 0; }
 .heroi > p { max-width: 47%; } .calendario .dia { max-width: 48px; }
 @media (min-width: 900px) { .pilha-dicas { grid-template-columns: 1fr 1fr; gap: 20px 32px; } .heroi > p { max-width: 50%; } }
+
+/* ---------- Telas enxutas ---------- */
+.atalhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.atalho-bloco { text-align: left; min-height: 104px; background: var(--carta); } .atalho-bloco strong { font-size: 17px; font-weight: 750; line-height: 1.25; } .atalho-bloco:active { background: var(--carta-2); }
+.elo--centro { justify-self: center; }

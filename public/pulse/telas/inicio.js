@@ -1,13 +1,11 @@
 import { h, icone, b, mapa, miniatura } from '../motor.js';
-import { fmtCarga, fmtDistancia, treinoSugerido, resumoSemana } from '../dados.js';
+import { fmtCarga, treinoSugerido, resumoSemana, NOME_ATIVIDADE } from '../dados.js';
 import { GRUPOS } from '../biblioteca.js';
-import { periodo, distribuicao, comparar, proximosTreinos } from '../analise.js';
-import { dicas } from '../treinador.js';
+import { periodo, distribuicao } from '../analise.js';
 import {
   E, G, ui, agora, acoes, folhas, abrirFolha, mesmoDia, pl, fmtMil, fmtMin, fmtFaixa, fmtQuando, DIAS, fichaDe, reais, totalSeries, musculos, gruposDaFicha, nomesGrupos, frase, maiuscula, minutosFicha, provisorio,
 } from '../estado.js';
 import { secao, elo, cartaTopo, info, cifra, variacao, linha, linhaValor, folha, nota, vazio, segmentado, telaDe, comparacao, legenda, opcao } from './comum.js';
-import { dicaCartao } from './evolucao.js';
 import { diaRecente } from './garmin.js';
 
 const primeiroNome = () => E.ajustes.nome.trim().split(/\s+/)[0];
@@ -21,29 +19,28 @@ export function planoDe(f) {
 export const doTreino = () => E.ativa ?? fichaDe(ui.escolhida?.id) ?? treinoSugerido(E, new Date(agora()));
 
 export function telaInicio() {
-  const hoje = new Date(agora()), a = E.ativa, ficha = doTreino(), feito = E.sessoes.find((s) => mesmoDia(s.inicio, hoje)), r = resumoSemana(E, hoje), comp = comparar(E, 'semana', agora()), dica = dicas(E, agora(), G)[0], nome = primeiroNome();
-  const prox = proximosTreinos(E, 3, agora()).filter((p) => p.ficha.id !== ficha?.id).slice(0, 2), tempo = comp.atual.duracao + comp.atual.duracaoCardio;
-  const meta = E.ajustes.metaSemana, semTudo = !comp.anterior || (!comp.anterior.series && !comp.anterior.atividades);
-  const comparado = h('section.carta', { key: 'comp' }, cartaTopo('Comparado à semana passada', info('Como a comparação é feita', 'volume')), !comp.atual.treinos && !comp.atual.atividades && semTudo ? h('p.apoio', {}, 'Sua primeira semana registrada aparece aqui, e a próxima já vem com comparação.') : comparacao([
-        ['Volume', `${fmtMil(comp.atual.volume)} kg`, variacao(comp.variacao.volume)],
-        ['Séries', comp.atual.series, variacao(comp.variacao.series)],
-        ['Tempo', fmtMin(tempo), variacao(comp.anterior && comp.anterior.duracao + comp.anterior.duracaoCardio ? tempo / (comp.anterior.duracao + comp.anterior.duracaoCardio) - 1 : null)],
-      ]), semTudo && (comp.atual.treinos > 0 || comp.atual.atividades > 0) && h('p.apoio', {}, 'Na semana passada não houve registros até este dia.'));
+  const hoje = new Date(agora()), a = E.ativa, ficha = doTreino(), feito = E.sessoes.find((s) => mesmoDia(s.inicio, hoje)), r = resumoSemana(E, hoje), nome = primeiroNome(), meta = E.ajustes.metaSemana;
   return telaDe('inicio', {},
     h('header.topo.topo--inicio', { key: 'topo' }, h('span.marca', {}, 'PULSE')),
     h('h1.titulo.titulo--saudacao', { key: 'ola' }, nome ? `Bora treinar, ${nome}.` : 'Bora treinar.'),
     h('div.coluna.larga', { key: 'c1' }, heroi(a, ficha, feito),
-      secao('Semana', fmtFaixa(r.inicioSemana, r.dias[6].em)), semana(r, hoje),
-      h('div.grade', { key: 'cifras' }, cifra('treinos', fmtMil(comp.atual.volume), 'kg', 'Volume semanal'), cifra('calendarioFeito', r.treinos, meta ? `de ${meta}` : null, meta ? 'Treinos na semana' : r.treinos === 1 ? 'Treino na semana' : 'Treinos na semana')),
-      innerWidth >= 900 && comparado),
-    h('div.coluna.estreita', { key: 'c2' }, ficha && cartaoMapa(ficha),
-      (prox.length > 0 || ficha) && secao('Próximos treinos', elo('Ver todos', 'aba', 'treinos')),
-      prox.length > 0 ? h('ul.lista', { key: 'prox' }, prox.map((p) => linha(p.ficha.letra, p.ficha.nome, [p.em ? `${maiuscula(DIAS[new Date(p.em).getDay()])} · ` : '', gruposOuConta(p.ficha)], 'folhaFicha', p.ficha.id, {}))) : ficha && h('p.apoio', { key: 'so' }, 'Você tem uma ficha só. Crie outra para alternar os treinos.'),
-      innerWidth < 900 && comparado, cartaoCardio(r), dica && h('section.carta', { key: 'dica' }, cartaTopo('Treinador', elo('Ver dicas', 'irDicas')), dicaCartao(dica)), cartaoGarmin(),
+      !a && E.fichas.length > 1 && b('elo.elo--centro', 'irFichas', null, { key: 'outro' }, 'Escolher outro treino'),
+      secao('Sua semana', meta ? `${r.treinos} de ${pl(meta, 'treino', 'treinos')}` : pl(r.treinos, 'treino', 'treinos')), semana(r, hoje)),
+    h('div.coluna.estreita', { key: 'c2' }, E.atividadeAtiva && cartaoCardio(E.atividadeAtiva), secao('Ir para'), atalhos(),
       !nome && nota('Como quer ser chamado?', { ic: 'perfil', key: 'nome', acao: b('elo', 'abrirPag', 'ajustes', {}, 'Dizer o nome') })));
 }
-/** Os músculos, a não ser que o nome da ficha já diga isso. */
-const gruposOuConta = (f) => { const g = frase(nomesGrupos(gruposDaFicha(f))); return !g || g.toLowerCase() === f.nome.trim().toLowerCase() ? pl(f.exercicios.length, 'exercício', 'exercícios') : g; };
+/** Os lugares mais procurados, com o último valor registrado quando existe. */
+function atalhos() {
+  const p = diaRecente('passos'), peso = E.medidas.find((m) => m.peso !== null), n = E.sessoes.length;
+  return h('div.atalhos', { key: 'atalhos' }, [
+    ['corrida', 'Cardio', 'Corrida, bike e mais', 'aba', 'cardio'],
+    ['relogio', 'Garmin', p ? `${fmtMil(p.passos)} passos ${p.quando === 'Hoje' ? 'hoje' : `· ${p.quando.toLowerCase()}`}` : 'Passos e sono', 'abrirPag', 'garmin'],
+    ['calendario', 'Histórico', n ? pl(n, 'treino feito', 'treinos feitos') : 'Treinos feitos', 'irHistorico'],
+    ['peso', 'Peso e medidas', peso ? `${fmtCarga(peso.peso)} kg` : 'Anotar peso', 'abrirPag', 'corpo'],
+    ['evolucao', 'Músculos', 'O que você treinou', 'irMusculos'],
+    ['livro', 'Exercícios', 'Como fazer cada um', 'abrirPag', 'biblioteca'],
+  ].map(([ic, t, s, a, v]) => b('cifra.atalho-bloco', a, v ?? null, { key: t }, icone(ic), h('strong', {}, t), h('span', {}, s))));
+}
 function heroi(a, f, feito) {
   const atleta = h('div.heroi-atleta', { key: 'atleta', 'aria-hidden': 'true' }, h('img', { src: './img/atleta.webp', alt: '', width: 620, height: 817 }));
   if (!f) return h('section.heroi', { key: 'heroi' }, h('span.heroi-sobre', {}, 'Comece por aqui'), h('h2', {}, 'Sua ficha'), h('p', {}, 'Monte uma vez e depois é só treinar.'), b('botao.botao--lima', 'aba', 'treinos', {}, 'Criar ficha', icone('seta')), atleta);
@@ -59,29 +56,20 @@ function semana(r, hoje) {
     return h('li.dia', { key: 'd' + i, class: [d.treinos.length && 'feito', !d.treinos.length && d.atividades.length && 'mexeu', eh && 'hoje'].filter(Boolean).join(' '), 'aria-label': dito }, 'STQQSSD'[i], d.treinos.length ? icone('certo') : d.atividades.length ? icone(d.atividades[0]) : null);
   }));
 }
-function cartaoCardio(r) {
-  const at = E.atividadeAtiva;
-  return b('carta.atalho', at ? 'abrirAtividade' : 'aba', at ? null : 'cardio', { key: 'cardio' }, h('span.disco.disco--lima', {}, icone(at?.tipo ?? 'corrida')),
-    h('span', {}, h('strong', {}, at ? at.nome : 'Registrar cardio'), h('small', {}, at ? 'Em andamento. Toque para voltar' : r.atividades ? `${pl(r.atividades, 'atividade', 'atividades')} na semana${r.distancia ? ` · ${fmtDistancia(r.distancia)} km` : ''}` : 'Cronometrar ou lançar uma atividade')), icone('avancar'));
-}
-function cartaoGarmin() {
-  const p = diaRecente('passos'), s = diaRecente('sono_seg'), f = diaRecente('fc_repouso');
-  const itens = [p && ['Passos', fmtMil(p.passos), p], s && ['Sono', fmtMin(s.sono_seg), s], f && ['FC repouso', `${f.fc_repouso} bpm`, f]].filter(Boolean);
-  if (!itens.length) return null;
-  return b('carta.cartao-garmin', 'abrirPag', 'garmin', { key: 'garmin' }, h('span.carta-topo', {}, h('strong.carta-titulo', {}, 'Garmin'), icone('avancar')), h('span.trio', {}, itens.map(([rot, v, d]) => h('span', { key: rot }, h('strong.num', {}, v), h('small', {}, `${rot} · ${d.quando.toLowerCase()}`)))));
-}
+const cartaoCardio = (at) => b('carta.atalho', 'abrirAtividade', null, { key: 'cardio' }, h('span.disco.disco--lima', {}, icone(at.tipo)), h('span', {}, h('strong', {}, at.nome || NOME_ATIVIDADE[at.tipo]), h('small', {}, 'Em andamento. Toque para voltar')), icone('avancar'));
 
 // ---------- mapa ----------
-const PERS = [['treino', 'Treino'], ['hoje', 'Hoje'], ['semana', 'Semana'], ['mes', 'Mês']];
+const PERS = [['semana', 'Semana'], ['mes', 'Mês'], ['hoje', 'Hoje'], ['treino', 'Treino']];
 function dadosDoMapa(per) {
   if (per !== 'treino') return { d: distribuicao(E, periodo(per, agora(), E)), plano: false };
   if (E.ativa?.series.length) return { d: distribuicao(E, { sessaoId: E.ativa.id }), plano: false };
   return { niveis: planoDe(doTreino()), plano: true };
 }
-function cartaoMapa(ficha) {
-  const per = PERS.some(([k]) => k === ui.mapaPer) ? ui.mapaPer : 'treino', { d, niveis = d.niveis, plano } = dadosDoMapa(per), grupos = Object.keys(niveis).filter((g) => niveis[g] > 0).sort((x, y) => niveis[y] - niveis[x]).slice(0, 5);
-  return h('section.carta.carta-mapa', { key: 'mapa' }, cartaTopo(plano ? 'Mapa muscular do treino' : 'Mapa muscular', info('Como o mapa é estimado', 'mapa')),
-    h('div.mapa-per', { key: 'per' }, segmentado('mapaPer', PERS, per, 'Período do mapa')),
+export const perDoMapa = () => (PERS.some(([k]) => k === ui.mapaPer) && (ui.mapaPer !== 'treino' || doTreino()) ? ui.mapaPer : 'semana');
+export function cartaoMapa() {
+  const ficha = doTreino(), pers = ficha ? PERS : PERS.slice(0, 3), per = perDoMapa(), { d, niveis = d.niveis, plano } = dadosDoMapa(per), grupos = Object.keys(niveis).filter((g) => niveis[g] > 0).sort((x, y) => niveis[y] - niveis[x]).slice(0, 5);
+  return h('section.carta.carta-mapa', { key: 'mapa' }, cartaTopo(plano ? 'Próximo treino' : 'Músculos trabalhados', info('Como o mapa é estimado', 'mapa')),
+    h('div.mapa-per', { key: 'per' }, segmentado('mapaPer', pers, per, 'Período do mapa')),
     mapa({ niveis, interativo: true, rotulo: grupos.length ? `Músculos: ${nomesGrupos(grupos).join(', ')}. Toque em um músculo` : 'Nenhum músculo trabalhado no período' }),
     grupos.length ? legenda(grupos, niveis, GRUPOS, per) : h('p.legenda.apoio', { key: 'nada' }, 'Nada registrado ainda.'),
     h('p.mapa-nota', { key: 'nota' }, plano ? `Previsto para o Treino ${ficha.letra}. Estimativa.` : `Estimativa pelas séries registradas.${d.semGrupo ? ` ${pl(d.semGrupo, 'série sem músculo definido', 'séries sem músculo definido')}.` : ''}`));
@@ -110,8 +98,10 @@ folhas.ficha = (f) => {
     b('botao.botao--perigo.botao--largo', 'excluirFicha', x.id, {}, icone('lixo'), 'Excluir ficha'));
 };
 Object.assign(acoes, {
+  irFichas: () => { acoes.aba('treinos'); ui.treinosVer = 'fichas'; },
+  irMusculos: () => { acoes.aba('evolucao'); ui.evoVer = 'musculos'; },
   mapaPer: (v) => { ui.mapaPer = v; },
-  musculo: (v) => { const [grupo, per, extra] = v.split(':'); abrirFolha('musculo', { id: grupo, grupo, per: per ?? (ui.aba === 'inicio' ? ui.mapaPer : ui.evo.per), ...(per === 'sessao' && { recorte: { sessaoId: extra } }) }); },
+  musculo: (v) => { const [grupo, per, extra] = v.split(':'); abrirFolha('musculo', { id: grupo, grupo, per: per ?? perDoMapa(), ...(per === 'sessao' && { recorte: { sessaoId: extra } }) }); },
   folhaFicha: (v) => abrirFolha('ficha', { id: v }),
   escolher: (v) => { ui.escolhida = { id: v, em: agora() }; ui.folha = null; acoes.aba('inicio'); },
   bibliotecaGrupo: (v) => { ui.rasc.bibGrupo = v; ui.rasc.bibTexto = ''; ui.rasc.bibEquip = ''; acoes.abrirPag('biblioteca'); },

@@ -114,6 +114,6 @@ Object.assign(acoes, {
     if (r.erro) avisar(explicar(r.erro)); else if (!r.pedido) avisar('Pedido recente demais. O Garmin aceita um a cada 5 minutos.'); else if (!r.concluido) avisar('Pedido feito. Os dados chegam em alguns minutos.'); else avisar(r.novas ? `${pl(r.novas, 'atividade nova', 'atividades novas')} no Cardio` : 'Tudo em dia com o Garmin');
   },
   garminDesligar: () => { garmin.desligar(); ui.folha = null; avisar('Garmin desligado neste aparelho'); pedir(); },
-  garminArquivo: () => { acoes.aba('cardio'); abrirFolha('importarAtv'); },
+  garminArquivo: () => { acoes.aba('cardio'); ui.cardioVer = 'historico'; abrirFolha('importarAtv'); },
   copiarNome: async (v) => { try { await navigator.clipboard.writeText(v); avisar('Copiado'); } catch { avisar(`Não deu para copiar. Digite ${v}`); } },
 });

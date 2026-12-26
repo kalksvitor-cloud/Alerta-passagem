@@ -19,26 +19,32 @@ export function passoDe(a) {
 }
 export const linhaAtv = (a) => linha(a.tipo, nomeAtv(a), [fmtQuando(a.inicio), fmtMostrador(a.duracao), a.fcMedia && `${a.fcMedia} bpm`, a.subida && a.tipo === 'trilha' && `${fmtMil(a.subida)} m de subida`].filter(Boolean).join(' · '), 'abrirAtv', a.id, { fim: linhaValor(a.distancia ? kmDe(a.distancia) : fmtMin(a.duracao), a.origem === 'garmin' ? 'Garmin' : a.distancia && passoDe(a)?.join(' ')) });
 
+const VER = [['comecar', 'Começar'], ['historico', 'Já feitos']];
 export function telaCardio() {
-  const m = ui.modalidade, i = ATV[m] ?? ATV.corrida, curso = E.atividadeAtiva, r = resumoSemana(E, new Date(agora())), f = ui.rasc.atvFiltro ?? '', n = ui.tudo.atv ?? 10;
-  const feitos = TIPOS_ATV.filter((t) => E.atividades.some((a) => a.tipo === t)), l = E.atividades.filter((a) => !f || a.tipo === f), aPe = E.atividades.filter((a) => a.inicio >= r.inicioSemana && a.distancia && !semRitmo(a.tipo) && a.tipo !== 'natacao'), km = aPe.reduce((t, a) => t + a.distancia, 0), rit = km ? aPe.reduce((t, a) => t + a.duracao, 0) / (km / 1000) : null;
-  return telaDe('cardio', {}, h('header.topo', { key: 'topo' }, h('h1.titulo', {}, 'Cardio'), b('redondo.redondo--lima', 'atvNova', m, { 'aria-label': 'Anotar atividade já feita' }, icone('mais'))),
-    curso ? b('carta.atalho', 'abrirAtividade', null, { key: 'curso' }, h('span.disco.disco--lima', {}, icone(curso.tipo)), h('span', {}, h('strong', {}, nomeAtv(curso)), h('small', {}, `${curso.pausas.at(-1)?.ate === null ? 'Pausada em' : 'Em andamento:'} ${fmtMostrador(duracaoAtv())}`)), icone('seta'))
-      : [h('div.modalidades', { key: 'mods', role: 'group', 'aria-label': 'Modalidade' }, TIPOS_ATV.map((t) => b('modalidade', 'modalidade', t, { key: t, 'aria-pressed': String(t === m) }, icone(t), ATV[t].nome))),
-        h('div.botoes', { key: 'agir' }, b('botao.botao--lima', 'atvInicio', m, {}, icone('tocar'), `Começar ${m === 'outra' ? 'atividade' : i.o}`))],
-    E.atividades.length > 0 && h('div.grade.grade--3', { key: 'semana' }, cifra(null, fmtDistancia(r.distancia), null, 'km na semana'), cifra(null, fmtMin(r.duracao).replace(' min', ''), fmtMin(r.duracao).endsWith('min') ? 'min' : null, 'em movimento'), cifra(null, rit ? fmtRitmo(Math.round(rit)) : '–', null, 'min/km a pé')),
-    E.atividades.length > 0 && evolucaoCartao(feitos),
-    h('div.secao', { key: 'sec' }, h('h2', {}, 'Atividades'), b('elo', 'folha', 'importarAtv', {}, icone('enviar', 'icone--p'), 'Importar arquivo')),
-    feitos.length > 1 && chips('atvFiltro', [['', 'Todas'], ...feitos.map((t) => [t, ATV[t].nome])], f, 'Tipo de atividade'),
-    E.atividades.length ? h('ul.lista', { key: 'l' }, l.slice(0, n).map(linhaAtv)) : vazio('corrida', 'Nenhuma atividade ainda', 'Cronometre, anote uma que já fez ou importe do relógio.', b('botao', 'atvNova', m, {}, 'Anotar uma já feita')),
-    l.length > n && b('botao.botao--largo', 'verMais', 'atv', { key: 'mais' }, 'Mostrar mais'));
+  const ver = ui.cardioVer === 'historico' ? 'historico' : 'comecar';
+  return telaDe('cardio', {}, h('h1.titulo', { key: 't' }, 'Cardio'), segmentado('cardioVer', VER, ver, 'Ver'), ver === 'historico' ? feitas() : comecar());
 }
-function evolucaoCartao(feitos) {
-  const t = feitos.includes(ui.esp) ? ui.esp : feitos[0], pts = evolucaoAtividade(E, t).slice(-30), temKm = pts.some((p) => p.distancia), bici = ['bicicleta', 'eliptico'].includes(t), nada = t === 'natacao', podeR = temKm && !['escada', 'outra'].includes(t);
+function comecar() {
+  const m = ui.modalidade, i = ATV[m] ?? ATV.corrida, curso = E.atividadeAtiva;
+  return curso ? b('carta.atalho', 'abrirAtividade', null, { key: 'curso' }, h('span.disco.disco--lima', {}, icone(curso.tipo)), h('span', {}, h('strong', {}, nomeAtv(curso)), h('small', {}, `${curso.pausas.at(-1)?.ate === null ? 'Pausada em' : 'Em andamento:'} ${fmtMostrador(duracaoAtv())}`)), icone('seta'))
+    : [h('div.modalidades', { key: 'mods', role: 'group', 'aria-label': 'Modalidade' }, TIPOS_ATV.map((t) => b('modalidade', 'modalidade', t, { key: t, 'aria-pressed': String(t === m) }, icone(t), ATV[t].nome))),
+      b('botao.botao--lima.botao--largo', 'atvInicio', m, { key: 'ini' }, icone('tocar'), `Começar ${m === 'outra' ? 'atividade' : i.o}`), b('botao.botao--largo', 'atvNova', m, { key: 'nova' }, 'Já fiz, só anotar')];
+}
+/** Com um tipo escolhido (ou um só registrado) aparece a evolução dele. */
+function feitas() {
+  const n = ui.tudo.atv ?? 10, importar = b('elo', 'folha', 'importarAtv', {}, icone('enviar', 'icone--p'), 'Importar arquivo');
+  if (!E.atividades.length) return [vazio('corrida', 'Nenhuma atividade ainda', 'Cronometre, anote uma que já fez ou importe do relógio.', b('botao', 'atvNova', ui.modalidade, {}, 'Anotar uma já feita')), h('div.centro', { key: 'imp' }, importar)];
+  const r = resumoSemana(E, new Date(agora())), feitos = TIPOS_ATV.filter((t) => E.atividades.some((a) => a.tipo === t)), f = feitos.includes(ui.rasc.atvFiltro) ? ui.rasc.atvFiltro : '', um = f || (feitos.length === 1 ? feitos[0] : ''), l = E.atividades.filter((a) => !f || a.tipo === f);
+  return [feitos.length > 1 && chips('atvFiltro', [['', 'Todas'], ...feitos.map((t) => [t, ATV[t].nome])], f, 'Tipo de atividade'),
+    um ? evolucaoCartao(um) : h('div.grade', { key: 'semana' }, cifra(null, fmtDistancia(r.distancia), 'km', 'nesta semana'), cifra(null, fmtMin(r.duracao), null, 'em movimento')),
+    h('div.secao', { key: 'sec' }, h('h2', {}, 'Atividades'), importar), h('ul.lista', { key: 'l' }, l.slice(0, n).map(linhaAtv)), l.length > n && b('botao.botao--largo', 'verMais', 'atv', { key: 'mais' }, 'Mostrar mais')];
+}
+function evolucaoCartao(t) {
+  const pts = evolucaoAtividade(E, t).slice(-30), temKm = pts.some((p) => p.distancia), bici = ['bicicleta', 'eliptico'].includes(t), nada = t === 'natacao', podeR = temKm && !['escada', 'outra'].includes(t);
   const med = ui.espMedida && ((ui.espMedida === 'ritmo' && podeR) || (ui.espMedida === 'distancia' && temKm) || ui.espMedida === 'duracao') ? ui.espMedida : temKm ? 'distancia' : 'duracao', rot = (em) => { const d = new Date(em); return `${d.getDate()}/${d.getMonth() + 1}`; };
   const nomeR = bici ? 'Velocidade' : 'Ritmo', val = (p) => (med === 'distancia' ? p.distancia : med === 'duracao' ? p.duracao : !p.ritmo ? null : bici ? Math.round(36000 / p.ritmo) / 10 : nada ? Math.round(p.ritmo / 10) : p.ritmo);
   const pontos = pts.map((p) => ({ valor: val(p) || null, rotulo: rot(p.em) })), rec = recordesAtividade(E, t), vivos = pontos.filter((p) => p.valor);
-  return h('section.carta', { key: 'evo' }, cartaTopo(`Evolução: ${ATV[t].nome.toLowerCase()}`), feitos.length > 1 && chips('esp', feitos.map((k) => [k, ATV[k].nome]), t, 'Modalidade'),
+  return h('section.carta', { key: 'evo' }, cartaTopo(`Evolução: ${ATV[t].nome.toLowerCase()}`),
     h('div.pilha', { key: 'seg' }, (temKm || podeR) && segmentado('espMedida', [temKm && ['distancia', 'Distância'], podeR && ['ritmo', nomeR], ['duracao', 'Duração']].filter(Boolean), med, 'Medida')),
     vivos.length > 1 ? grafico({ tipo: 'linha', altura: 170, formato: med === 'distancia' ? 'km' : med === 'duracao' ? 'duracao' : bici ? 'n' : 'ritmo', menor: med === 'ritmo' && !bici, descricao: `${med === 'ritmo' ? nomeR : med === 'distancia' ? 'Distância' : 'Duração'} das últimas ${vivos.length} atividades`, pontos }, `esp-${t}-${med}`) : h('p.apoio.graf-vazio', { key: 'pouco' }, 'Com mais uma atividade deste tipo, a linha aparece.'),
     med === 'ritmo' && !bici && vivos.length > 1 && h('p.apoio', { key: 'sobe' }, 'Quanto mais alto, mais rápido.'),
@@ -124,7 +130,7 @@ export async function importarArquivos(arqs) {
 const num = (t) => (t === '' || t === null || t === undefined ? null : t);
 const extrasDe = (d, tipo) => { const c = ATV[tipo].extra; return { nota: d.nota ?? '', fcMedia: num(d.fcMedia), ...(c && { [c]: num(d[c]) }) }; };
 Object.assign(acoes, {
-  modalidade: (v) => { ui.modalidade = v; }, atvFiltro: (v) => { ui.rasc.atvFiltro = v ?? ''; delete ui.tudo.atv; }, esp: (v) => { ui.esp = v; }, espMedida: (v) => { ui.espMedida = v; },
+  modalidade: (v) => { ui.modalidade = v; }, atvFiltro: (v) => { ui.rasc.atvFiltro = v ?? ''; delete ui.tudo.atv; }, cardioVer: (v) => { ui.cardioVer = v; }, espMedida: (v) => { ui.espMedida = v; },
   atvInicio: (v) => abrirFolha('atvInicio', { id: v, nome: '', meta: ui.metas[v] ?? '' }),
   atvMeta: (v) => { ui.folha.meta = v ?? ''; ui.folha.erro = undefined; },
   comecarAtv: () => {
@@ -154,6 +160,7 @@ Object.assign(acoes, {
     let r;
     try { r = loja.concluirAtividade({ ...extrasDe(d, t), duracao: d.duracao, distancia: ATV[t].semKm ? null : d.distancia ?? null }); } catch (e) { ui.atv.erro = e.message; return; }
     trocarAba('cardio');
+    ui.cardioVer = 'historico';
     ui.resumoAtv = { id: r.atividade.id, recordes: r.recordes, em: agora() };
   },
   descartarAtv: () => { loja.descartarAtividade(); trocarAba('cardio'); avisar('Atividade descartada'); },
@@ -181,10 +188,11 @@ Object.assign(acoes, {
     try {
       loja.salvarAtividade({ ...(p.id && { id: p.id }), tipo: d.tipo, nome: d.nome.trim(), inicio, duracao: antigo && fmtMostrador(antigo.duracao) === d.duracao ? antigo.duracao : duracao, distancia: km && Math.round(km * 1000), subida: null, inclinacao: null, nivel: null, fcMax: num(d.fcMax), calorias: num(d.calorias), ...extrasDe(d, d.tipo), ...(i.extra !== 'subida' && num(d.subida) && { subida: d.subida }) });
     } catch (x) { p.erro = x.message; return; }
+    ui.cardioVer = 'historico';
     voltar();
     avisar(p.id ? 'Atividade salva' : 'Atividade anotada');
   },
-  abrirAtv: (v) => { ui.folha = null; ui.resumoAtv = null; abrirPag('atividade', { id: v }, 'cardio'); },
+  abrirAtv: (v) => { ui.folha = null; ui.resumoAtv = null; ui.cardioVer = 'historico'; abrirPag('atividade', { id: v }, 'cardio'); },
   excluirAtv: (v) => { const volta = recorte('atividade', v); if (topo()?.tipo === 'atividade') voltar(); loja.excluirAtividade(v); avisar('Atividade excluída', { backup: volta }); },
 });
 campos.atv = { input: (c, v) => { const p = topo(); if (p?.tipo === 'atvForm' && !ui.atvAberta) { p.d[c] = v; if (p.erros) delete p.erros[c]; } else if (ui.atv) ui.atv.d[c] = v; } };

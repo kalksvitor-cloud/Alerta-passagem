@@ -26,7 +26,7 @@ const nomeDe = (c) => (c === 'peso' ? 'Peso' : CAMPOS_MEDIDA[c]);
 paginas.corpo = () => {
   garantirFotos();
   const ms = E.medidas, com = ['peso', ...Object.keys(CAMPOS_MEDIDA)].filter((c) => ms.some((m) => valorDe(m, c) !== null)), c = com.includes(ui.corpoCampo) ? ui.corpoCampo : com[0], os = E.objetivos;
-  return telaDe('corpo', {}, cab('Corpo', { ic: 'mais', a: 'medidaNova', rot: 'Nova medida' }),
+  return telaDe('corpo', {}, cab('Peso e medidas', { ic: 'mais', a: 'medidaNova', rot: 'Nova medida' }),
     com.length ? [graficoCorpo(ms, com, c), tabela(ms, com)] : vazio('corpo', 'Nenhuma medida ainda', 'Anote peso ou medidas de tempos em tempos para ver a tendência.', b('botao.botao--lima', 'medidaNova', null, {}, 'Anotar medida')),
     h('div.secao', { key: 's-fotos' }, h('h2', {}, 'Fotos'), lista?.length > 1 && elo('Comparar', 'abrirPag', 'comparar')), fotosGrade(), h('p.apoio', { key: 'priv' }, 'As fotos ficam só neste aparelho, sem local nem dados da câmera. Para levá-las a outro, use o backup com fotos.'),
     h('div.secao', { key: 's-obj' }, h('h2', {}, 'Objetivos'), elo('Novo', 'objetivoNovo', null, 'mais')), os.length ? os.map(objetivo) : vazio('alvo', 'Nenhum objetivo', 'Peso, medida, carga em um exercício ou treinos por semana: o progresso é calculado dos seus registros.'),
